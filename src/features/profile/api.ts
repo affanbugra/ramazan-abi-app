@@ -5,7 +5,7 @@ import { serverTimestamp, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions, typedDoc } from '@/lib/firebase';
 import { deleteImageByUrl, resizeImage, uploadImage } from '@/lib/images';
-import type { OrderDoc, UserDoc } from '@/types/models';
+import type { NotifPrefs, OrderDoc, UserDoc } from '@/types/models';
 
 /** Profil kartındaki "kantinde" süresi: createdAt için "12 gün", "2 ay" ya da "1 yıl" */
 export function membershipLabel(createdAt: UserDoc['createdAt'] | null | undefined): string | null {
@@ -86,4 +86,14 @@ const deleteAccountCallable = httpsCallable<Record<string, never>, { ok: true }>
 
 export async function deleteMyAccount(): Promise<void> {
   await deleteAccountCallable({});
+}
+
+/** Bildirim tercihi (kurallar: öğrenci kendi notifPrefs alanını değiştirebilir). */
+export function updateNotifPrefs(uid: string, prefs: NotifPrefs) {
+  return updateDoc(typedDoc<UserDoc>(`users/${uid}`), { notifPrefs: prefs, updatedAt: serverTimestamp() });
+}
+
+/** Varsayılanlar: duyurular açık, kantin açıldı açık, kantin kapandı kapalı (sunucudaki wantsNotice ile aynı). */
+export function prefValue(prefs: NotifPrefs | undefined, key: keyof NotifPrefs): boolean {
+  return prefs?.[key] ?? key !== 'shopClosed';
 }

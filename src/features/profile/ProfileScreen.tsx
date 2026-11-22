@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { Bell, LockKey, PencilSimple } from 'phosphor-react-native';
-import { Avatar, ListRow } from '@/components/ui';
+import { Bell, Info, LockKey, PencilSimple } from 'phosphor-react-native';
+import { Avatar, Button, ListRow } from '@/components/ui';
 import { TabScreen } from '@/components/navigation/TabScreen';
 import { useSession } from '@/features/auth/session';
 import { SignOutRow } from '@/features/auth/SignOutRow';
@@ -70,18 +70,21 @@ export function ProfileScreen({ variant, inStack = false }: ProfileScreenProps) 
       <View style={styles.column}>
         {variant === 'student' ? (
           <View style={styles.card}>
-            <View style={styles.identity}>
-              <Avatar name={profile.name} photoURL={profile.photoURL} size="lg" />
-              <Text style={[text.displayM, styles.name]} numberOfLines={2}>
-                {profile.name}
-              </Text>
-              <Text style={text.small}>{formatPhone(profile.phone)}</Text>
+            <View style={styles.cardRow}>
+              <View style={styles.identity}>
+                <Avatar name={profile.name} photoURL={profile.photoURL} size="lg" />
+                <Text style={[text.displayM, styles.name]} numberOfLines={2}>
+                  {profile.name}
+                </Text>
+                <Text style={text.small}>{formatPhone(profile.phone)}</Text>
+              </View>
+              <View style={styles.stats}>
+                <Stat value={String(profile.orderCount ?? 0)} label="sipariş" />
+                {top ? <Stat value={top} label="en çok" /> : null}
+                {since ? <Stat value={since} label="kantinde" /> : null}
+              </View>
             </View>
-            <View style={styles.stats}>
-              <Stat value={String(profile.orderCount ?? 0)} label="sipariş" />
-              {top ? <Stat value={top} label="en çok" /> : null}
-              {since ? <Stat value={since} label="kantinde" /> : null}
-            </View>
+            <Button title="Tüm istatistiklerim  ›" onPress={() => router.push('/(student)/stats')} style={styles.statsButton} />
           </View>
         ) : (
           <View style={styles.simple}>
@@ -103,13 +106,20 @@ export function ProfileScreen({ variant, inStack = false }: ProfileScreenProps) 
           value={permissionLabel}
           subtitle={permission === 'denied' ? 'Ayarları aç' : undefined}
           icon={<Bell size={20} color={colors.ink} />}
-          onPress={onNotifications}
+          onPress={variant === 'student' ? () => router.push('/(student)/notification-settings') : onNotifications}
         />
         <ListRow
           title="Şifre değiştir"
           icon={<LockKey size={20} color={colors.ink} />}
           onPress={() => router.push(`${base}/change-password` as never)}
         />
+        {variant === 'student' ? (
+          <ListRow
+            title="Uygulama hakkında"
+            icon={<Info size={20} color={colors.ink} />}
+            onPress={() => router.push('/(student)/about')}
+          />
+        ) : null}
         <SignOutRow />
       </View>
     </TabScreen>
@@ -131,9 +141,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: rounded.card,
     backgroundColor: colors.ground,
+    ...shadows.floating,
+  },
+  cardRow: {
     flexDirection: 'row',
     gap: spacing.md,
-    ...shadows.floating,
+  },
+  statsButton: {
+    marginTop: spacing.md,
   },
   identity: {
     flex: 1.2,

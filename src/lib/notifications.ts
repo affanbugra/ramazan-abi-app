@@ -35,6 +35,17 @@ export async function setupNotificationChannels(): Promise<void> {
     sound: 'default',
     vibrationPattern: [0, 250, 250, 250],
   });
+  // 1.2: duyuru / borç / "kantin açıldı" (sesli) ve "kantin kapandı" (sessiz)
+  await Notifications.setNotificationChannelAsync('general', {
+    name: 'Duyurular ve kantin',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: 'default',
+  });
+  await Notifications.setNotificationChannelAsync('quiet', {
+    name: 'Sessiz bildirimler',
+    importance: Notifications.AndroidImportance.LOW,
+    sound: null,
+  });
 }
 
 export type PermissionState = 'granted' | 'denied' | 'undetermined';
@@ -117,6 +128,12 @@ export async function unregisterPushToken(uid: string): Promise<void> {
     console.warn('Push token silinemedi', err);
   }
   currentToken = null;
+}
+
+/** Bildirimin türü (data.type): duyuru, borç ve kantin bildirimlerinde sipariş yok. */
+export function notificationTypeFromResponse(response: Notifications.NotificationResponse | null): string | null {
+  const data = response?.notification.request.content.data as { type?: unknown } | undefined;
+  return typeof data?.type === 'string' ? data.type : null;
 }
 
 /** Bildirimdeki sipariş id'si (data: { type, orderId }). */

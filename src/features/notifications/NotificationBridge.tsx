@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
-import { orderIdFromResponse, registerPushToken, requestIfUndetermined } from '@/lib/notifications';
+import { notificationTypeFromResponse, orderIdFromResponse, registerPushToken, requestIfUndetermined } from '@/lib/notifications';
 import type { UserRole } from '@/types/models';
 
 interface NotificationBridgeProps {
@@ -37,6 +37,12 @@ export function NotificationBridge({ uid, role }: NotificationBridgeProps) {
     if (handled.current === id) return;
     handled.current = id;
     const orderId = orderIdFromResponse(lastResponse);
+    // Duyuru / borç hatırlatması: öğrenci Bildirimler ekranına gider
+    const type = notificationTypeFromResponse(lastResponse);
+    if (!orderId && role === 'student' && (type === 'announcement' || type === 'debt')) {
+      setTimeout(() => router.push('/(student)/notifications'), 300);
+      return;
+    }
     if (!orderId) return;
     // Yönlendirme, kök Stack hazır olduktan sonra
     setTimeout(() => {
