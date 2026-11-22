@@ -146,8 +146,11 @@ async function main(): Promise<void> {
     return;
   }
   const shop = (await db.doc('settings/shop').get()).data() as ShopSettings | undefined;
-  if (shop?.isOpen) {
-    console.error('Kantin açık: sipariş kapanırken yarış olmasın diye yazılmadı. Kantin kapalıyken tekrar çalıştır.');
+  // Kantin kapalıysa ya da siparişler durdurulmuş ve açık sipariş yoksa güvenli (istatistiğe yarışan yazım olmaz)
+  const openOrders = await db.collection('orders').where('status', 'in', ['pending', 'preparing', 'ready']).count().get();
+  const quiet = !shop?.isOpen || (shop?.ordersPaused === true && openOrders.data().count === 0);
+  if (!quiet) {
+    console.error('Kantin açık ve sipariş alıyor (ya da açık sipariş var): yarış olmasın diye yazılmadı. Kantin kapalıyken ya da siparişler durdurulup açık sipariş kalmayınca tekrar çalıştır.');
     process.exitCode = 1;
     return;
   }
