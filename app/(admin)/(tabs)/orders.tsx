@@ -48,11 +48,9 @@ export default function AdminOrdersScreen() {
   const openDetail = (order: WithId<OrderDoc>) =>
     router.push({ pathname: '/(admin)/order/[id]', params: { id: order.id } });
 
+  // Başlık yok (alttaki sekme zaten "Siparişler"); anahtarlar listeyle birlikte kayar, ekran siparişlere kalır
   const header = (
     <View style={styles.header}>
-      <Text style={text.displayL} accessibilityRole="header">
-        Siparişler
-      </Text>
       <ShopControls />
     </View>
   );
@@ -125,9 +123,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   header: {
-    gap: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   separator: {
     height: spacing.sm,

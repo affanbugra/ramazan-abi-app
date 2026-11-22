@@ -97,7 +97,7 @@ export function saveOrder(collectionName: 'categories' | 'products' | 'stockItem
 
 export function updateShopSettings(
   uid: string,
-  patch: Partial<Pick<ShopSettings, 'isOpen' | 'prayerBreak' | 'teaReady' | 'maxActiveOrders'>>,
+  patch: Partial<Pick<ShopSettings, 'isOpen' | 'prayerBreak' | 'teaReady' | 'ordersPaused' | 'maxActiveOrders'>>,
 ) {
   return updateDoc(typedDoc<ShopSettings>('settings/shop'), { ...patch, updatedAt: serverTimestamp(), updatedBy: uid });
 }

@@ -19,6 +19,16 @@ export interface UserDoc {
   noShowCount: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  notifPrefs?: NotifPrefs; // yoksa varsayılanlar
+  announceAs?: string; // yöneticinin duyurularda görünen adı
+  lastDebtReminderAt?: Timestamp | null;
+}
+
+/** Bildirim tercihleri. Varsayılan: duyurular açık, kantin açıldı açık, kantin kapandı kapalı. */
+export interface NotifPrefs {
+  announcements?: boolean;
+  shopOpened?: boolean;
+  shopClosed?: boolean;
 }
 
 // invites/{code}
@@ -43,6 +53,7 @@ export interface CategoryDoc {
   order: number;
   imageUrl: string | null;
   placeholderIcon: string;
+  morning?: boolean; // sabah kategorisi: 18:00-03:00 arası menüde sona geçer
   updatedAt: Timestamp;
 }
 
@@ -71,6 +82,7 @@ export interface ShopSettings {
   prayerBreak?: boolean; // namaz arası: kantin açık ama yeni sipariş alınmaz (eski dokümanda yok = false)
   teaReady?: boolean; // çay demlendi mi (sadece bilgi)
   minAppVersion?: string; // bundan eski uygulamalar sipariş veremez, güncelleme ekranı görür (ör. "1.1.0")
+  ordersPaused?: boolean; // kantin açık ama sipariş alınmıyor
   busyLevel: BusyLevel;
   maxActiveOrders: number;
   updatedAt: Timestamp;
@@ -85,6 +97,7 @@ export interface OrderItem {
   variantId: string;
   variantName: string;
   displayName?: string; // siparişte görünen ad ("Sucuklu Yumurta"); 1.1 öncesi siparişlerde yok
+  categoryId?: string; // 1.2 öncesi siparişlerde yok
   unitPrice: number;
   qty: number;
   note: string | null;
@@ -151,4 +164,33 @@ export interface DailyStats {
   prepCount: number;
   byProduct: Record<string, { name: string; qty: number; revenue: number }>;
   byHour: Record<string, number>;
+  byItem?: Record<string, { name: string; productId: string; qty: number; revenue: number }>; // 1.2: çeşit düzeyi
+  byCategory?: Record<string, { name: string; qty: number; revenue: number }>; // 1.2
+}
+
+// userStats/{uid}/months/{YYYY-MM} — öğrencinin aylık özeti (sunucu yazar)
+export interface UserMonthStats {
+  month: string;
+  spent: number;
+  count: number;
+  itemNames: Record<string, string>;
+  catNames: Record<string, string>;
+  days: Record<string, { spent: number; count: number; items: Record<string, number>; cats: Record<string, number> }>;
+}
+
+// announcements/{id}
+export interface AnnouncementDoc {
+  text: string;
+  senderName: string;
+  senderUid: string;
+  pushed: boolean;
+  createdAt: Timestamp;
+}
+
+// users/{uid}/inbox/{id} — kişiye özel (borç hatırlatması)
+export interface InboxDoc {
+  kind: 'debt';
+  text: string;
+  senderName: string;
+  createdAt: Timestamp;
 }

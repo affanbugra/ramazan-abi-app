@@ -71,9 +71,9 @@ export function OrderActions({ order, now, onReject }: OrderActionsProps) {
         { text: 'Gelmedi', style: 'destructive', onPress: () => run(() => markNoShow(order.id)) },
       ]);
     return (
-      <View style={[styles.block, styles.row]}>
-        <Button title="Gelmedi" variant="secondary" onPress={confirmNoShow} style={styles.small} />
-        <Button title="Teslim edildi" loading={busy} onPress={() => run(() => markDelivered(order.id))} style={styles.flex} />
+      <View style={styles.block}>
+        <Button title="Teslim edildi" loading={busy} onPress={() => run(() => markDelivered(order.id))} />
+        <Button title="Gelmedi" variant="text" destructive onPress={confirmNoShow} style={styles.reject} />
       </View>
     );
   }

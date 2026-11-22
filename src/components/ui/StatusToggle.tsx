@@ -16,6 +16,10 @@ interface StatusToggleProps {
   dimmed?: boolean;
   /** Öğrenci menüsünde başlık satırının sağı: içeriği kadar genişlik, daha küçük anahtar */
   compact?: boolean;
+  /** Kantinci panosu: ad üstte, anahtar altta (dört anahtar tek satıra sığsın, eldivenle basılsın) */
+  stacked?: boolean;
+  /** Öğrenci menüsü: anahtar yerine renkli nokta + etiket (salt gösterge) */
+  chip?: boolean;
 }
 
 const TRACK_W = 40;
@@ -32,8 +36,18 @@ const TONES: Record<StatusToggleTone, { bg: string; fg: string; track: string }>
 };
 
 /** Kantin durum anahtarı (Açık / Namaz / Çay): hap içinde etiket + elle çizilmiş anahtar. */
-export function StatusToggle({ label, on, onTone, offTone, accessibilityLabel, onPress, dimmed, compact }: StatusToggleProps) {
+export function StatusToggle({ label, on, onTone, offTone, accessibilityLabel, onPress, dimmed, compact, stacked, chip }: StatusToggleProps) {
   const tone = TONES[on ? onTone : offTone];
+  if (chip) {
+    return (
+      <View style={[styles.chip, { backgroundColor: tone.bg }]} accessible accessibilityLabel={accessibilityLabel}>
+        <View style={[styles.dot, { backgroundColor: on ? tone.fg : colors.placeholder }]} />
+        <Text style={[styles.label, { color: tone.fg }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
+          {label}
+        </Text>
+      </View>
+    );
+  }
   const content = (
     <>
       <Text
@@ -52,7 +66,7 @@ export function StatusToggle({ label, on, onTone, offTone, accessibilityLabel, o
     </>
   );
 
-  const style = [styles.pill, compact && styles.pillCompact, { backgroundColor: tone.bg }, dimmed && styles.dimmed];
+  const style = [styles.pill, compact && styles.pillCompact, stacked && styles.pillStacked, { backgroundColor: tone.bg }, dimmed && styles.dimmed];
   if (!onPress) {
     return (
       <View style={style} accessible accessibilityLabel={accessibilityLabel}>
@@ -91,6 +105,30 @@ const styles = StyleSheet.create({
     height: 36,
     gap: spacing.xs,
     paddingLeft: spacing.sm,
+  },
+  pillStacked: {
+    flexDirection: 'column',
+    justifyContent: 'center',
+    gap: spacing.xxs,
+    height: 64,
+    paddingLeft: spacing.xxs,
+    paddingRight: spacing.xxs,
+    borderRadius: rounded.button,
+  },
+  chip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xxs,
+    height: 36,
+    paddingHorizontal: spacing.xs,
+    borderRadius: rounded.button,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: rounded.pill,
   },
   dimmed: {
     opacity: 0.45,

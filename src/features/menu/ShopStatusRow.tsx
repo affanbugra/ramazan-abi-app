@@ -5,42 +5,50 @@ import type { ShopSettings } from '@/types/models';
 import { spacing } from '@/theme/tokens';
 
 interface ShopStatusRowProps {
-  shop: Pick<ShopSettings, 'isOpen' | 'prayerBreak' | 'teaReady'>;
+  shop: Pick<ShopSettings, 'isOpen' | 'prayerBreak' | 'teaReady' | 'ordersPaused'>;
   /** Verilmezse salt gösterge (öğrenci menüsü); kantinci panosunda anahtar olur */
   onShopPress?: () => void;
+  onOrdersPress?: () => void;
   onPrayerPress?: () => void;
   onTeaPress?: () => void;
 }
 
 /**
- * Kantinci panosunda üç anahtar (Açık / Namaz / Çay). Öğrenci menüsünde aynı görünümde iki gösterge:
- * kantin (namaz arasında sarı "Namazda") ve çay.
+ * Kantinci panosunda dört anahtar tek satırda (Kantin / Sipariş / Çay / Namaz; ad üstte, anahtar altta).
+ * Öğrenci menüsünde tam genişlikte üç gösterge: kantin (namazda sarı), sipariş, çay.
  */
-export function ShopStatusRow({ shop, onShopPress, onPrayerPress, onTeaPress }: ShopStatusRowProps) {
+export function ShopStatusRow({ shop, onShopPress, onOrdersPress, onPrayerPress, onTeaPress }: ShopStatusRowProps) {
   const open = shop.isOpen;
   const prayer = open && !!shop.prayerBreak;
   const tea = open && !!shop.teaReady;
+  const ordersOn = open && !shop.ordersPaused;
 
   if (!onShopPress) {
+    const canOrder = ordersOn && !prayer;
     return (
-      <View style={styles.compactRow}>
+      <View style={styles.row}>
         <StatusToggle
-          compact
-          label={prayer ? 'Namazda' : open ? 'Kantin Açık' : 'Kantin Kapalı'}
+          chip
+          label={prayer ? 'Namazda' : open ? 'Kantin açık' : 'Kantin kapalı'}
           on={open}
           onTone={prayer ? 'busy' : 'fresh'}
-          offTone="alert"
-          accessibilityLabel={
-            prayer ? 'Ramazan abi namazda, şu an sipariş alınmıyor' : open ? 'Kantin açık' : 'Kantin kapalı'
-          }
+          offTone="neutral"
+          accessibilityLabel={prayer ? 'Ramazan abi namazda' : open ? 'Kantin açık' : 'Kantin kapalı'}
         />
         <StatusToggle
-          compact
-          label={tea ? 'Çay Var' : 'Çay Yok'}
+          chip
+          label={canOrder ? 'Sipariş açık' : 'Sipariş kapalı'}
+          on={canOrder}
+          onTone="fresh"
+          offTone="neutral"
+          accessibilityLabel={canOrder ? 'Sipariş verilebilir' : 'Şu an sipariş alınmıyor'}
+        />
+        <StatusToggle
+          chip
+          label={tea ? 'Çay var' : 'Çay yok'}
           on={tea}
           onTone="fresh"
           offTone="neutral"
-          dimmed={!open}
           accessibilityLabel={tea ? 'Çay var' : 'Çay yok'}
         />
       </View>
@@ -50,7 +58,8 @@ export function ShopStatusRow({ shop, onShopPress, onPrayerPress, onTeaPress }: 
   return (
     <View style={styles.row}>
       <StatusToggle
-        label={open ? 'Açık' : 'Kapalı'}
+        stacked
+        label="Kantin"
         on={open}
         onTone="fresh"
         offTone="alert"
@@ -58,15 +67,17 @@ export function ShopStatusRow({ shop, onShopPress, onPrayerPress, onTeaPress }: 
         accessibilityLabel={open ? 'Kantin açık' : 'Kantin kapalı'}
       />
       <StatusToggle
-        label="Namaz"
-        on={prayer}
-        onTone="busy"
+        stacked
+        label="Sipariş"
+        on={ordersOn}
+        onTone="fresh"
         offTone="neutral"
         dimmed={!open}
-        onPress={open ? onPrayerPress : undefined}
-        accessibilityLabel={prayer ? 'Ramazan abi namazda, sipariş alınmıyor' : 'Ramazan abi namazda değil'}
+        onPress={open ? onOrdersPress : undefined}
+        accessibilityLabel={ordersOn ? 'Sipariş alınıyor' : 'Sipariş alınmıyor'}
       />
       <StatusToggle
+        stacked
         label="Çay"
         on={tea}
         onTone="fresh"
@@ -75,6 +86,16 @@ export function ShopStatusRow({ shop, onShopPress, onPrayerPress, onTeaPress }: 
         onPress={open ? onTeaPress : undefined}
         accessibilityLabel={tea ? 'Çay var' : 'Çay yok'}
       />
+      <StatusToggle
+        stacked
+        label="Namaz"
+        on={prayer}
+        onTone="busy"
+        offTone="neutral"
+        dimmed={!open}
+        onPress={open ? onPrayerPress : undefined}
+        accessibilityLabel={prayer ? 'Ramazan abi namazda, sipariş alınmıyor' : 'Ramazan abi namazda değil'}
+      />
     </View>
   );
 }
@@ -82,12 +103,6 @@ export function ShopStatusRow({ shop, onShopPress, onPrayerPress, onTeaPress }: 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  compactRow: {
-    flexDirection: 'row',
-    flexShrink: 1,
-    justifyContent: 'flex-end',
     gap: spacing.xs,
   },
 });

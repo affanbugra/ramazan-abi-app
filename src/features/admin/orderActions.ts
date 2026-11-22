@@ -2,6 +2,7 @@
 import { orderBy, query, serverTimestamp, Timestamp, updateDoc, where } from 'firebase/firestore';
 import { typedCollection, typedDoc } from '@/lib/firebase';
 import { useLiveCollection } from '@/lib/useFirestore';
+import { businessDate, businessDayStart } from '@/utils/businessDay';
 import type { OrderDoc, OrderStatus, WithId } from '@/types/models';
 
 const BOARD_STATUSES: OrderStatus[] = ['pending', 'preparing', 'ready'];
@@ -20,11 +21,10 @@ export function useBoardOrders() {
   );
 }
 
-/** Europe/Istanbul gece yarısı (cihaz saati İstanbul'da varsayılır). */
+/** İş gününün başlangıcı (İstanbul 03:00). */
 function startOfToday(): Timestamp {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return Timestamp.fromDate(d);
+  // Kantinin günü 03:00'te başlar: gece 01:00'de kapanan sipariş de "bugün kapananlar"da kalır
+  return Timestamp.fromDate(businessDayStart(businessDate()));
 }
 
 export function useClosedToday() {

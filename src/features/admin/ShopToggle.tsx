@@ -11,21 +11,21 @@ async function openOrderCount(): Promise<number> {
   return (await getCountFromServer(q)).data().count;
 }
 
-/** Siparişler başlığının altındaki Açık / Namaz / Çay anahtarları. */
+/** Pano üstündeki Kantin / Sipariş / Çay / Namaz anahtarları. */
 export function ShopControls() {
   const shop = useShopSettings();
   const session = useSession((s) => s.session);
   const uid = session.status === 'signedIn' ? session.profile.id : null;
   if (!shop.data || !uid) return null;
-  const { isOpen, prayerBreak = false, teaReady = false } = shop.data;
+  const { isOpen, prayerBreak = false, teaReady = false, ordersPaused = false } = shop.data;
 
   const write = (patch: Parameters<typeof updateShopSettings>[1]) =>
     updateShopSettings(uid, patch).catch(() =>
       Alert.alert('Kaydedilemedi', 'İnternet bağlantını kontrol edip tekrar dene.'),
     );
 
-  // Kapatınca namaz ve çay da kapanır; ertesi gün açılışta yanlışlıkla "Çay var" görünmesin
-  const close = () => write({ isOpen: false, prayerBreak: false, teaReady: false });
+  // Kapatınca namaz, çay ve sipariş durdurma da sıfırlanır; ertesi gün açılışta sipariş alınır, "Çay var" görünmez
+  const close = () => write({ isOpen: false, prayerBreak: false, teaReady: false, ordersPaused: false });
 
   const toggleShop = async () => {
     if (!isOpen) {
@@ -56,6 +56,7 @@ export function ShopControls() {
     <ShopStatusRow
       shop={shop.data}
       onShopPress={toggleShop}
+      onOrdersPress={() => write({ ordersPaused: !ordersPaused })}
       onPrayerPress={() => write({ prayerBreak: !prayerBreak })}
       onTeaPress={() => write({ teaReady: !teaReady })}
     />
