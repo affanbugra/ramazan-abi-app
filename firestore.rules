@@ -14,11 +14,30 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow update: if signedIn() && request.auth.uid == uid
-        && onlyChanges(['name', 'phone', 'photoURL', 'pushTokens', 'updatedAt']);
+        && onlyChanges(['name', 'phone', 'photoURL', 'pushTokens', 'notifPrefs', 'updatedAt']);
       allow update: if isAdmin() && request.auth.uid != uid
         && onlyChanges(['status', 'updatedAt'])
         && request.resource.data.status in ['active', 'suspended'];
       allow create, delete: if false;
+
+      // Kişiye özel bildirimler (borç hatırlatması): yalnız sahibi okur, sunucu yazar
+      match /inbox/{itemId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+
+    // Duyurular: aktif kullanıcılar okur; sunucu (sendAnnouncement) yazar, yönetici silebilir
+    match /announcements/{id} {
+      allow read: if isActive();
+      allow delete: if isAdmin();
+      allow create, update: if false;
+    }
+
+    // Öğrencinin aylık istatistik özeti: sahibi ve yönetici okur, sunucu yazar
+    match /userStats/{uid}/months/{month} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
     }
 
     match /invites/{code} {

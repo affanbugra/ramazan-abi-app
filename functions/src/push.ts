@@ -6,18 +6,30 @@ import type { OrderDoc, UserDoc } from './models';
 
 const expo = new Expo();
 
-export type PushType = 'new_order' | 'order_cancelled' | 'order_status' | 'eta_extended' | 'message';
+export type PushType =
+  | 'new_order'
+  | 'order_cancelled'
+  | 'order_status'
+  | 'eta_extended'
+  | 'message'
+  | 'announcement'
+  | 'debt'
+  | 'shop_opened'
+  | 'shop_closed';
 
 export interface PushContent {
   title: string;
   body: string;
   type: PushType;
-  orderId: string;
-  /** Android kanalı: öğrenciye 'orders', kantinciye 'new-orders' */
-  channelId: 'orders' | 'new-orders';
+  /** Sipariş bildirimlerinde; duyuru/borç/kantin bildirimlerinde yok */
+  orderId?: string;
+  /** Android kanalı: öğrenciye 'orders', kantinciye 'new-orders', genel 'general', sessiz 'quiet' */
+  channelId: 'orders' | 'new-orders' | 'general' | 'quiet';
+  /** Sessiz bildirim (ses yok), ör. "kantin kapandı" */
+  silent?: boolean;
 }
 
-interface Recipient {
+export interface Recipient {
   uid: string;
   tokens: string[];
 }
@@ -71,8 +83,8 @@ export async function sendPush(recipients: Recipient[], content: PushContent): P
           to: token,
           title: content.title,
           body: truncate(content.body),
-          data: { type: content.type, orderId: content.orderId },
-          sound: 'default',
+          data: content.orderId ? { type: content.type, orderId: content.orderId } : { type: content.type },
+          sound: content.silent ? null : 'default',
           priority: 'high',
           channelId: content.channelId,
         });

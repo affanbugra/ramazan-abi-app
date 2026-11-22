@@ -133,6 +133,16 @@ describe('placeOrder', () => {
     await setShop({ prayerBreak: false });
   });
 
+  it('sipariş alımı kapalıyken (kantin açık) sipariş verilemez', async () => {
+    await setShop({ isOpen: true, ordersPaused: true });
+    await expectError(
+      placeOrder({ requestId: requestId(), items: [{ productId: 'ayran', variantId: 'standart', qty: 1 }] }),
+      'failed-precondition',
+      'sipariş alınmıyor',
+    );
+    await setShop({ ordersPaused: false });
+  });
+
   it('tükenmiş ürün ve çeşit adıyla reddedilir', async () => {
     await expectError(
       placeOrder({ requestId: requestId(), items: [{ productId: 'tost', variantId: 'sucuklu', qty: 1 }] }),

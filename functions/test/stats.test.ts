@@ -7,7 +7,7 @@ import { getFirestore as getAdminDb, Timestamp } from 'firebase-admin/firestore'
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { connectFunctionsEmulator, FunctionsError, getFunctions, httpsCallable } from 'firebase/functions';
-import { istanbulDate, istanbulHour } from '../src/time';
+import { businessDate, istanbulHour } from '../src/time';
 
 const PROJECT_ID = 'demo-ramazan-abi';
 initAdminApp({ projectId: PROJECT_ID });
@@ -25,7 +25,7 @@ const STUDENT = { email: 'istatistik@test.com', password: 'ogrenci123' };
 const ADMIN = { email: 'istatistik-admin@test.com', password: 'kantin123' };
 let uid = '';
 const created = Timestamp.fromDate(new Date('2026-01-15T09:15:00Z')); // İstanbul 12:15; diğer testlerin günüyle karışmasın
-const date = istanbulDate(created.toDate());
+const date = businessDate(created.toDate());
 
 async function waitFor<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 8000): Promise<T> {
   const start = Date.now();
@@ -38,7 +38,11 @@ async function waitFor<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 80
 
 const stats = () => adminDb.doc(`dailyStats/${date}`).get().then((s) => s.data());
 
-async function makeOrder(id: string, items: { productId: string; productName: string; variantName: string; unitPrice: number; qty: number }[]) {
+async function makeOrder(
+  id: string,
+  items: { productId: string; productName: string; variantName: string; unitPrice: number; qty: number }[],
+  createdAt = created,
+) {
   await adminDb.doc(`orders/${id}`).set({
     orderNo: 1,
     userId: uid,
@@ -49,7 +53,7 @@ async function makeOrder(id: string, items: { productId: string; productName: st
     total: items.reduce((s, i) => s + i.unitPrice * i.qty, 0),
     status: 'pending',
     queuePos: Date.now(),
-    createdAt: created,
+    createdAt,
     acceptedAt: null,
     readyAt: null,
     closedAt: null,
@@ -65,6 +69,8 @@ before(async () => {
   await adminDb.doc(`users/${uid}`).set({ name: 'İstatistik Öğrenci', role: 'student', status: 'active', orderCount: 0, noShowCount: 0 });
   const admin = await adminAuth.createUser(ADMIN);
   await adminDb.doc(`users/${admin.uid}`).set({ name: 'Ramazan', role: 'admin', status: 'active' });
+  await adminDb.doc('categories/tostlar').set({ name: 'Tostlar', order: 1 });
+  await adminDb.doc('products/tost').set({ name: 'Tost', categoryId: 'tostlar', order: 1, available: true, variants: [] });
 });
 
 describe('günlük istatistik', () => {
@@ -90,6 +96,22 @@ describe('günlük istatistik', () => {
     assert.deepEqual(s?.byProduct?.['cig-kofte-durum'], { name: 'Çiğ köfte dürüm', qty: 1, revenue: 60 });
     assert.equal(s?.byHour?.[istanbulHour(created.toDate())], 1);
     assert.equal(istanbulHour(created.toDate()), '12');
+    // Çeşit ve kategori düzeyi (1.2): ürün menüde yoksa kategori "Diğer"
+    assert.deepEqual(s?.byItem?.['tost~kaşarlı'], { name: 'Kaşarlı Tost', productId: 'tost', qty: 2, revenue: 150 });
+    assert.deepEqual(s?.byItem?.['tost~sucuklu'], { name: 'Sucuklu Tost', productId: 'tost', qty: 1, revenue: 70 });
+    assert.deepEqual(s?.byCategory?.tostlar, { name: 'Tostlar', qty: 3, revenue: 220 });
+    assert.deepEqual(s?.byCategory?.diger, { name: 'Diğer', qty: 1, revenue: 60 });
+    // Öğrencinin aylık özeti
+    const month = await waitFor(
+      async () => (await adminDb.doc(`userStats/${uid}/months/2026-01`).get()).data(),
+      (m) => m?.count === 1,
+    );
+    assert.equal(month?.spent, 280);
+    assert.equal(month?.days?.[date]?.spent, 280);
+    assert.equal(month?.days?.[date]?.items?.['tost~kaşarlı'], 2);
+    assert.equal(month?.days?.[date]?.cats?.tostlar, 220);
+    assert.equal(month?.itemNames?.['tost~kaşarlı'], 'Kaşarlı Tost');
+    assert.equal(month?.catNames?.diger, 'Diğer');
 
     const order = await waitFor(
       async () => (await adminDb.doc('orders/stat-1').get()).data(),
@@ -97,6 +119,20 @@ describe('günlük istatistik', () => {
     );
     assert.equal(order?.statsApplied, true);
     assert.equal((await adminDb.doc(`users/${uid}`).get()).data()?.orderCount, 1);
+  });
+
+  it('gece 03:00\'e kadar verilen sipariş önceki güne yazılır', async () => {
+    // İstanbul 11 Şubat 01:30 → iş günü 10 Şubat
+    const lateNight = Timestamp.fromDate(new Date('2026-02-10T22:30:00Z'));
+    await makeOrder('stat-night', [{ productId: 'tost', productName: 'Tost', variantName: 'Kaşarlı', unitPrice: 75, qty: 1 }], lateNight);
+    await adminDb.doc('orders/stat-night').update({ status: 'delivered', closedAt: Timestamp.now() });
+    const s = await waitFor(
+      async () => (await adminDb.doc('dailyStats/2026-02-10').get()).data(),
+      (v) => v?.delivered === 1,
+    );
+    assert.equal(s?.revenue, 75);
+    assert.equal(s?.byHour?.['01'], 1);
+    assert.equal((await adminDb.doc('dailyStats/2026-02-11').get()).exists, false);
   });
 
   it('aynı sipariş ikinci kez sayılmaz', async () => {

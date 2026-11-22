@@ -13,6 +13,7 @@ import {
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -235,6 +236,54 @@ describe('kullanıcılar', () => {
     await assertSucceeds(updateDoc(doc(fs(admin()), 'users/student1'), { status: 'suspended', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(fs(admin()), 'users/student2'), { role: 'admin' }));
     await assertFails(updateDoc(doc(fs(admin()), 'users/student2'), { status: 'deleted' }));
+  });
+});
+
+describe('bildirimler ve istatistik (1.2)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = fs(ctx);
+      await setDoc(doc(db, 'announcements/a1'), { text: 'Duyuru', senderName: 'Ramazan abi', createdAt: Timestamp.now() });
+      await setDoc(doc(db, 'users/student1/inbox/i1'), { kind: 'debt', text: 'Borç', createdAt: Timestamp.now() });
+      await setDoc(doc(db, 'userStats/student1/months/2026-11'), { month: '2026-11', spent: 100, count: 1 });
+    });
+  });
+
+  it('aktif kullanıcı duyuruları okur; giriş yapmamış ve askıdaki okuyamaz', async () => {
+    await assertSucceeds(getDoc(doc(fs(student()), 'announcements/a1')));
+    await assertFails(getDoc(doc(fs(env.unauthenticatedContext()), 'announcements/a1')));
+    await assertFails(getDoc(doc(fs(suspended()), 'announcements/a1')));
+  });
+
+  it('duyuruyu istemciden kimse yazamaz; yalnız admin silebilir', async () => {
+    await assertFails(setDoc(doc(fs(admin()), 'announcements/a2'), { text: 'x' }));
+    await assertFails(deleteDoc(doc(fs(student()), 'announcements/a1')));
+    await assertSucceeds(deleteDoc(doc(fs(admin()), 'announcements/a1')));
+  });
+
+  it('kişisel kutuyu yalnız sahibi okur, kimse yazamaz', async () => {
+    await assertSucceeds(getDoc(doc(fs(student()), 'users/student1/inbox/i1')));
+    await assertFails(getDoc(doc(fs(otherStudent()), 'users/student1/inbox/i1')));
+    await assertFails(setDoc(doc(fs(student()), 'users/student1/inbox/i2'), { kind: 'debt' }));
+    await assertFails(setDoc(doc(fs(admin()), 'users/student1/inbox/i2'), { kind: 'debt' }));
+  });
+
+  it('öğrenci özetini sahibi ve admin okur, başka öğrenci okuyamaz, kimse yazamaz', async () => {
+    await assertSucceeds(getDoc(doc(fs(student()), 'userStats/student1/months/2026-11')));
+    await assertSucceeds(getDoc(doc(fs(admin()), 'userStats/student1/months/2026-11')));
+    await assertFails(getDoc(doc(fs(otherStudent()), 'userStats/student1/months/2026-11')));
+    await assertFails(setDoc(doc(fs(student()), 'userStats/student1/months/2026-11'), { spent: 0 }));
+  });
+
+  it('öğrenci bildirim tercihlerini değiştirebilir ama borç hatırlatma zamanını değiştiremez', async () => {
+    await assertSucceeds(updateDoc(doc(fs(student()), 'users/student1'), { notifPrefs: { announcements: false, shopClosed: true } }));
+    await assertFails(updateDoc(doc(fs(student()), 'users/student1'), { lastDebtReminderAt: null }));
+    await assertFails(updateDoc(doc(fs(student()), 'users/student1'), { announceAs: 'Ramazan abi' }));
+  });
+
+  it('sistem dokümanlarına (kantin bildirimi) istemciden erişilemez', async () => {
+    await assertFails(getDoc(doc(fs(admin()), 'system/shopNotice')));
+    await assertFails(setDoc(doc(fs(admin()), 'system/shopNotice'), { state: 'open' }));
   });
 });
 

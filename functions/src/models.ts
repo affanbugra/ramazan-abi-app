@@ -17,6 +17,16 @@ export interface UserDoc {
   noShowCount: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  notifPrefs?: NotifPrefs; // yoksa varsayılanlar
+  announceAs?: string; // yöneticinin duyurularda görünen adı ("Ramazan abi"); yoksa adı
+  lastDebtReminderAt?: Timestamp | null;
+}
+
+/** Bildirim tercihleri. Varsayılan: duyurular açık, kantin açıldı açık, kantin kapandı kapalı. */
+export interface NotifPrefs {
+  announcements?: boolean;
+  shopOpened?: boolean;
+  shopClosed?: boolean;
 }
 
 export type InviteStatus = 'active' | 'used' | 'revoked';
@@ -39,6 +49,7 @@ export interface CategoryDoc {
   order: number;
   imageUrl: string | null;
   placeholderIcon: string;
+  morning?: boolean; // sabah kategorisi: 18:00-03:00 arası menüde sona geçer
   updatedAt: Timestamp;
 }
 
@@ -65,6 +76,7 @@ export interface ShopSettings {
   prayerBreak?: boolean; // namaz arası: kantin açık ama yeni sipariş alınmaz (eski dokümanda yok = false)
   teaReady?: boolean; // çay demlendi mi (sadece bilgi)
   minAppVersion?: string; // bundan eski uygulamalar sipariş veremez, güncelleme ekranı görür (ör. "1.1.0")
+  ordersPaused?: boolean; // kantin açık ama sipariş alınmıyor (eski dokümanda yok = false)
   busyLevel: BusyLevel;
   maxActiveOrders: number;
   updatedAt: Timestamp;
@@ -90,6 +102,7 @@ export interface OrderItem {
   variantId: string;
   variantName: string;
   displayName?: string; // siparişte görünen ad ("Sucuklu Yumurta"); 1.1 öncesi siparişlerde yok
+  categoryId?: string; // istatistik için; 1.2 öncesi siparişlerde yok
   unitPrice: number;
   qty: number;
   note: string | null;

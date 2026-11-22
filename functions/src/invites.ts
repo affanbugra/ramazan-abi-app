@@ -137,7 +137,7 @@ export const registerWithInvite = onCall<RegisterInput>(async (request) => {
       noShowCount: 0,
       createdAt: now,
       updatedAt: now,
-    } satisfies Record<keyof UserDoc, unknown>);
+    } satisfies Record<Exclude<keyof UserDoc, 'notifPrefs' | 'announceAs' | 'lastDebtReminderAt'>, unknown>);
     batch.update(inviteRef, { usedBy: uid, usedByName: name });
     await batch.commit();
   } catch (err) {

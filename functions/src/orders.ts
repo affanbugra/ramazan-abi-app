@@ -15,7 +15,7 @@ import { isVersionAtLeast, orderItemName } from './orderName';
 import { adminRecipients, itemsSummary, sendPush, shortName, userRecipient } from './push';
 import { recomputeQueue } from './queue';
 import { applyStats, isClosed } from './stats';
-import { istanbulDate } from './time';
+import { businessDate } from './time';
 
 const MAX_LINES = 15;
 const MAX_QTY = 10;
@@ -108,6 +108,9 @@ export const placeOrder = onCall<PlaceOrderInput>(async (request) => {
   if (shop.prayerBreak) {
     throw new HttpsError('failed-precondition', 'Ramazan abi namazda. Dönünce sipariş verebilirsin.', { reason: 'prayer' });
   }
+  if (shop.ordersPaused) {
+    throw new HttpsError('failed-precondition', 'Şu an sipariş alınmıyor.', { reason: 'paused' });
+  }
 
   const openCount = (
     await db.collection('orders').where('userId', '==', uid).where('status', 'in', OPEN_STATUSES).count().get()
@@ -146,6 +149,7 @@ export const placeOrder = onCall<PlaceOrderInput>(async (request) => {
       variantId: variant.id,
       variantName: variant.name,
       displayName: orderItemName(product.name, variant.name, product.variants.length),
+      ...(product.categoryId ? { categoryId: product.categoryId } : {}),
       unitPrice: variant.price,
       qty: item.qty,
       note: item.note,
@@ -154,7 +158,8 @@ export const placeOrder = onCall<PlaceOrderInput>(async (request) => {
   const total = orderItems.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
 
   const now = Timestamp.now();
-  const counterRef = db.doc(`counters/${istanbulDate(now.toDate())}`);
+  // Günlük sipariş numarası 03:00'te sıfırlanır (iş günü)
+  const counterRef = db.doc(`counters/${businessDate(now.toDate())}`);
 
   const orderNo = await db.runTransaction(async (tx) => {
     const [existing, counter] = await Promise.all([tx.get(orderRef), tx.get(counterRef)]);
