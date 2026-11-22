@@ -29,6 +29,9 @@ export const colors = {
 
 export type ColorToken = keyof typeof colors;
 
+/** Rapor grafikleri: kategori halkası sırası (tea ailesi + sıcak tonlar + fresh ailesi + nötr) */
+export const chartColors = ['#8E1F14', '#C2573F', '#E0A15E', '#2F6B35', '#6E8B5E', '#6B6560', '#B9AEA6'] as const;
+
 export const typography = {
   display: {
     fontFamily: 'BarlowCondensed_600SemiBold',

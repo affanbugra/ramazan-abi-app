@@ -24,6 +24,7 @@ interface Daily {
   prepMinutesSum: number;
   prepCount: number;
   byHour: Record<string, number>;
+  byHourRevenue: Record<string, number>;
   byItem: Record<string, Counter & { productId: string }>;
   byCategory: Record<string, Counter>;
   byProduct: Record<string, Counter>;
@@ -38,7 +39,7 @@ interface Month {
 }
 
 function emptyDaily(date: string): Daily {
-  return { date, delivered: 0, revenue: 0, noShow: 0, cancelled: 0, rejected: 0, prepMinutesSum: 0, prepCount: 0, byHour: {}, byItem: {}, byCategory: {}, byProduct: {} };
+  return { date, delivered: 0, revenue: 0, noShow: 0, cancelled: 0, rejected: 0, prepMinutesSum: 0, prepCount: 0, byHour: {}, byHourRevenue: {}, byItem: {}, byCategory: {}, byProduct: {} };
 }
 
 async function categoryLookup(db: Firestore) {
@@ -79,6 +80,7 @@ async function main(): Promise<void> {
     d.delivered++;
     d.revenue += s.total;
     d.byHour[s.hour] = (d.byHour[s.hour] ?? 0) + 1;
+    d.byHourRevenue[s.hour] = (d.byHourRevenue[s.hour] ?? 0) + s.total;
     if (s.prepMinutes !== null) {
       d.prepMinutesSum += s.prepMinutes;
       d.prepCount++;

@@ -164,6 +164,7 @@ export interface DailyStats {
   prepCount: number;
   byProduct: Record<string, { name: string; qty: number; revenue: number }>;
   byHour: Record<string, number>;
+  byHourRevenue?: Record<string, number>; // 1.2
   byItem?: Record<string, { name: string; productId: string; qty: number; revenue: number }>; // 1.2: çeşit düzeyi
   byCategory?: Record<string, { name: string; qty: number; revenue: number }>; // 1.2
 }

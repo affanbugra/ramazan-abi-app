@@ -6,13 +6,13 @@ import { colors, rounded, spacing, typography } from '@/theme/tokens';
 export interface EtaButtonsProps {
   onPick: (minutes: number) => void;
   disabled?: boolean;
-  /** Pano kartında tek sıra: "15 20 25 30 35 40 45" (birim üstte yazılır) */
+  /** Pano kartında tek sıra: "10 15 20 25 30 35 45" (birim üstte yazılır) */
   compact?: boolean;
 }
 
 const MIN_TOUCH = 48;
 
-/** Yeni siparişe süre verme: 15-45 dk, 5'er dakika. Yağlı parmakla basılacak kadar büyük. */
+/** Yeni siparişe süre verme: 10-45 dk. Yağlı parmakla basılacak kadar büyük. */
 export const EtaButtons: React.FC<EtaButtonsProps> = ({ onPick, disabled = false, compact = false }) => {
   return (
     <View>

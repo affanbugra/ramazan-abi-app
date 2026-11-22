@@ -69,6 +69,7 @@ export function dailyDeliveredUpdate(s: OrderSummary): Record<string, unknown> {
     byCategory: inc(byCategory),
     byProduct: inc(byProduct),
     byHour: { [s.hour]: FieldValue.increment(1) },
+    byHourRevenue: { [s.hour]: FieldValue.increment(s.total) },
   };
   if (s.prepMinutes !== null) {
     update.prepMinutesSum = FieldValue.increment(s.prepMinutes);

@@ -132,6 +132,7 @@ describe('günlük istatistik', () => {
     );
     assert.equal(s?.revenue, 75);
     assert.equal(s?.byHour?.['01'], 1);
+    assert.equal(s?.byHourRevenue?.['01'], 75);
     assert.equal((await adminDb.doc('dailyStats/2026-02-11').get()).exists, false);
   });
 
