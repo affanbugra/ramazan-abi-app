@@ -67,19 +67,21 @@ function PersonRow({ user }: { user: WithId<UserDoc> }) {
   };
 
   return (
-    <View style={styles.row}>
-      <Avatar name={user.name} photoURL={user.photoURL} size="sm" />
-      <View style={styles.flex}>
-        <Text style={text.bodyMedium} numberOfLines={1}>
-          {user.name}
-        </Text>
-        <Text style={text.small}>{formatPhone(user.phone)}</Text>
-        <Text style={text.caption} numberOfLines={1}>
-          {user.createdAt ? `${dayjs(user.createdAt.toDate()).format('D MMM YYYY')}, ` : ''}
-          {user.orderCount ?? 0} sipariş
-          {(user.noShowCount ?? 0) > 0 ? <Text style={styles.noShow}>, {user.noShowCount} gelmedi</Text> : null}
-        </Text>
-        {reminded ? <Text style={[text.caption, styles.reminded]}>Son hatırlatma: {reminded}</Text> : null}
+    <View style={styles.item}>
+      <View style={styles.row}>
+        <Avatar name={user.name} photoURL={user.photoURL} size="sm" />
+        <View style={styles.flex}>
+          <Text style={text.bodyMedium} numberOfLines={1}>
+            {user.name}
+          </Text>
+          <Text style={text.small}>{formatPhone(user.phone)}</Text>
+          <Text style={text.caption} numberOfLines={1}>
+            {user.createdAt ? `${dayjs(user.createdAt.toDate()).format('D MMM YYYY')}, ` : ''}
+            {user.orderCount ?? 0} sipariş
+            {(user.noShowCount ?? 0) > 0 ? <Text style={styles.noShow}>, {user.noShowCount} gelmedi</Text> : null}
+          </Text>
+          {reminded ? <Text style={[text.caption, styles.reminded]}>Son hatırlatma: {reminded}</Text> : null}
+        </View>
       </View>
       <View style={styles.actions}>
         <Pressable
@@ -188,25 +190,28 @@ const styles = StyleSheet.create({
   status: {
     padding: spacing.xl,
   },
+  item: {
+    gap: spacing.xs,
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.gutter,
-    paddingVertical: spacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
   },
   noShow: {
     color: colors.busy,
   },
   actions: {
-    gap: spacing.xxs,
-    alignItems: 'stretch',
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   action: {
+    flex: 1,
     minHeight: 36,
-    minWidth: 104,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
