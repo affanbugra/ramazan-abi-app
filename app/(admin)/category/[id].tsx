@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, TextField } from '@/components/ui';
+import { Button, StatusToggle, TextField } from '@/components/ui';
 import { PhotoField } from '@/features/admin/PhotoField';
 import { deleteCategory, newCategoryId, saveCategory, useCategories, useProducts } from '@/features/menu/api';
 import { CATEGORY_ICONS, DEFAULT_CATEGORY_ICON } from '@/features/menu/icons';
@@ -25,6 +25,7 @@ export default function CategoryEditScreen() {
   const [initialized, setInitialized] = useState(isNew);
   const [name, setName] = useState('');
   const [icon, setIcon] = useState(DEFAULT_CATEGORY_ICON);
+  const [morning, setMorning] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [localImage, setLocalImage] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export default function CategoryEditScreen() {
     if (initialized || !existing) return;
     setName(existing.name);
     setIcon(existing.placeholderIcon);
+    setMorning(existing.morning ?? false);
     setImageUrl(existing.imageUrl);
     setInitialized(true);
   }, [initialized, existing]);
@@ -61,6 +63,7 @@ export default function CategoryEditScreen() {
         order: existing?.order ?? Math.max(0, ...categories.map((c) => c.order)) + 1,
         imageUrl: finalUrl,
         placeholderIcon: icon,
+        morning,
       });
       if (existing?.imageUrl && existing.imageUrl !== finalUrl) await deleteImageByUrl(existing.imageUrl);
       router.back();
@@ -138,6 +141,18 @@ export default function CategoryEditScreen() {
               </Pressable>
             );
           })}
+        </View>
+
+        <View style={styles.morning}>
+          <StatusToggle
+            label="Sabah kategorisi"
+            on={morning}
+            onTone="fresh"
+            offTone="neutral"
+            onPress={() => setMorning((m) => !m)}
+            accessibilityLabel={morning ? 'Sabah kategorisi, açık' : 'Sabah kategorisi, kapalı'}
+          />
+          <Text style={[text.small, styles.morningHint]}>Açıksa akşam 18:00'den gece 03:00'e kadar menüde en sona geçer.</Text>
         </View>
 
         {!isNew ? (
@@ -226,6 +241,13 @@ const styles = StyleSheet.create({
   },
   formError: {
     marginTop: spacing.md,
+  },
+  morning: {
+    marginTop: spacing.lg,
+  },
+  morningHint: {
+    marginTop: spacing.xxs,
+    color: colors.muted,
   },
   save: {
     marginTop: spacing.xl,

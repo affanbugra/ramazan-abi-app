@@ -38,6 +38,7 @@ export default function AdminLayout() {
         <Stack.Screen name="shop-settings" options={{ headerShown: true }} />
         <Stack.Screen name="order/[id]" options={{ headerShown: true }} />
         <Stack.Screen name="reports" options={{ headerShown: true }} />
+        <Stack.Screen name="announce" options={{ headerShown: true }} />
         <Stack.Screen name="profile" options={{ headerShown: true }} />
         <Stack.Screen name="profile-edit" options={{ headerShown: true }} />
         <Stack.Screen name="change-password" options={{ headerShown: true }} />

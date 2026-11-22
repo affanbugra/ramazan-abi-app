@@ -15,6 +15,8 @@ import {
 import { cartCount, cartTotal, useCart } from '@/features/cart/store';
 import { isSingleVariant, isSoldOut, useCategories, useProducts, useShopSettings } from '@/features/menu/api';
 import { ShopStatusRow } from '@/features/menu/ShopStatusRow';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { isMorningNow } from '@/utils/businessDay';
 import type { ProductDoc, WithId } from '@/types/models';
 import { colors, layout, rounded, spacing } from '@/theme/tokens';
 import { text } from '@/theme/text';
@@ -45,7 +47,13 @@ export interface MenuScreenProps {
 export function MenuScreen({ guest = false }: MenuScreenProps) {
   const { width: windowWidth } = useWindowDimensions();
   const shop = useShopSettings();
-  const { items: categories, loading: categoriesLoading, error: categoriesError } = useCategories();
+  const { items: allCategories, loading: categoriesLoading, error: categoriesError } = useCategories();
+  // 18:00-03:00 arası sabah kategorileri (ör. Tavalar) sona geçer; ilk kategori ilk açılır
+  const morning = isMorningNow();
+  const categories = useMemo(
+    () => (morning ? allCategories : [...allCategories.filter((c) => !c.morning), ...allCategories.filter((c) => c.morning)]),
+    [allCategories, morning],
+  );
   const { items: products, loading: productsLoading } = useProducts();
   const addToCart = useCart((s) => s.add);
   const cartLines = useCart((s) => s.lines);
@@ -56,6 +64,9 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
   const sheetRef = useRef<BottomSheetModal>(null);
 
   const shopOpen = shop.data?.isOpen ?? false;
+  // Kantin açık ama sipariş alımı kapalıysa menüye bakılır, sepete eklenmez
+  const ordersPaused = shopOpen && !!shop.data?.ordersPaused;
+  const canAdd = shopOpen && !ordersPaused;
 
   // Seçili kategori silinmişse ilk kategoriye düşer
   const activeCategoryId =
@@ -84,7 +95,7 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
 
   const quickAdd = (product: WithId<ProductDoc>) => {
     const variant = product.variants[0];
-    if (!shopOpen || !variant || !isSingleVariant(product) || isSoldOut(product)) return;
+    if (!canAdd || !variant || !isSingleVariant(product) || isSoldOut(product)) return;
     const result = addToCart({
       productId: product.id,
       productName: product.name,
@@ -116,9 +127,14 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
             <Text style={text.displayL} accessibilityRole="header">
               Menü
             </Text>
-            {/* Kantinin anlık durumu (kantincinin panodaki anahtarlarıyla aynı görünüm) */}
-            {shop.data ? <ShopStatusRow shop={shop.data} /> : null}
+            {!guest ? <NotificationBell /> : null}
           </View>
+          {/* Kantinin anlık durumu: kantin, sipariş, çay (tam genişlik) */}
+          {shop.data ? (
+            <View style={styles.statusRow}>
+              <ShopStatusRow shop={shop.data} />
+            </View>
+          ) : null}
 
           {shop.data && !shopOpen ? (
             <View style={styles.closedBanner}>
@@ -161,7 +177,7 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
                     width={cardWidth}
                     placeholderIcon={iconByCategory[product.categoryId] ?? null}
                     placeholderImage={imageByCategory[product.categoryId] ?? null}
-                    shopOpen={shopOpen}
+                    shopOpen={canAdd}
                     onPress={() => openProduct(product)}
                     onQuickAdd={() => quickAdd(product)}
                   />
@@ -187,7 +203,8 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
         product={sheetProduct ? (products.find((p) => p.id === sheetProduct.id) ?? sheetProduct) : null}
         placeholderIcon={sheetProduct ? (iconByCategory[sheetProduct.categoryId] ?? null) : null}
         placeholderImage={sheetProduct ? (imageByCategory[sheetProduct.categoryId] ?? null) : null}
-        shopOpen={shopOpen}
+        shopOpen={canAdd}
+        closedMessage={ordersPaused ? 'Şu an sipariş alınmıyor.' : undefined}
         onAdded={setToast}
       />
       <Toast message={toast ?? ''} visible={toast !== null} onDismiss={() => setToast(null)} hapticType="none" />
@@ -228,6 +245,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.gutter,
     paddingTop: spacing.md,
+  },
+  statusRow: {
+    paddingHorizontal: spacing.gutter,
+    marginTop: spacing.xs,
   },
   closedBanner: {
     flexDirection: 'row',

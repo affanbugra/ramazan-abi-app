@@ -1,4 +1,4 @@
-import { limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
+import { getDocs, limit, orderBy, query, serverTimestamp, startAfter, Timestamp, updateDoc, where } from 'firebase/firestore';
 import { FunctionsError, httpsCallable } from 'firebase/functions';
 import { APP_VERSION } from '@/lib/appVersion';
 import { functions, typedCollection, typedDoc } from '@/lib/firebase';
@@ -17,7 +17,7 @@ export function isOpenOrder(order: Pick<OrderDoc, 'status'>): boolean {
 /** Öğrencinin son 50 siparişi (kurallar gereği userId filtresi şart, PROJE.md 10.1). */
 export function useMyOrders(uid: string | null) {
   return useLiveCollection(uid ? `my-orders-${uid}` : null, () =>
-    query(typedCollection<OrderDoc>('orders'), where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(50)),
+    query(typedCollection<OrderDoc>('orders'), where('userId', '==', uid), orderBy('createdAt', 'desc'), limit(MY_ORDERS_PAGE)),
   );
 }
 
@@ -128,4 +128,20 @@ export function linesForReorder(
     });
   }
   return { lines, skipped };
+}
+
+export const MY_ORDERS_PAGE = 50;
+
+/** "Daha eski siparişler": en eski görünen siparişten öncekiler, 50'şer (tek seferlik okuma). */
+export async function loadOlderOrders(uid: string, before: Timestamp): Promise<WithId<OrderDoc>[]> {
+  const snap = await getDocs(
+    query(
+      typedCollection<OrderDoc>('orders'),
+      where('userId', '==', uid),
+      orderBy('createdAt', 'desc'),
+      startAfter(before),
+      limit(MY_ORDERS_PAGE),
+    ),
+  );
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
 }

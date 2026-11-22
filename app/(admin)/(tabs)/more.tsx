@@ -1,6 +1,6 @@
 import React from 'react';
 import { router } from 'expo-router';
-import { ChartBar, Storefront, Ticket, User } from 'phosphor-react-native';
+import { ChartBar, Megaphone, Storefront, Ticket, User } from 'phosphor-react-native';
 import { ListRow } from '@/components/ui';
 import { TabScreen } from '@/components/navigation/TabScreen';
 import { SignOutRow } from '@/features/auth/SignOutRow';
@@ -14,6 +14,12 @@ export default function MoreScreen() {
         subtitle="Ciro, en çok satanlar, yoğun saatler"
         icon={<ChartBar size={20} color={colors.ink} />}
         onPress={() => router.push('/(admin)/reports')}
+      />
+      <ListRow
+        title="Duyuru yap"
+        subtitle="Herkese bildirim ya da haber gönder"
+        icon={<Megaphone size={20} color={colors.ink} />}
+        onPress={() => router.push('/(admin)/announce')}
       />
       <ListRow
         title="Davet kodları"

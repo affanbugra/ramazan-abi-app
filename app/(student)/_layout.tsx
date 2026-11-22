@@ -20,6 +20,7 @@ export default function StudentLayout() {
       <Stack.Screen name="order/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="profile-edit" options={{ headerShown: true }} />
       <Stack.Screen name="change-password" options={{ headerShown: true }} />
+      <Stack.Screen name="notifications" options={{ headerShown: true }} />
     </Stack>
   );
 }

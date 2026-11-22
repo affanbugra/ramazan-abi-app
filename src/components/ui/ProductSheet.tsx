@@ -27,6 +27,8 @@ export interface ProductSheetProps {
   placeholderIcon: string | null;
   placeholderImage?: string | null;
   shopOpen: boolean;
+  /** Sepete eklenemiyorken gösterilen not (verilmezse "kantin kapalı") */
+  closedMessage?: string;
   onAdded: (message: string) => void;
 }
 
@@ -35,7 +37,7 @@ function Backdrop(props: BottomSheetBackdropProps) {
 }
 
 /** Ürün detayı: çeşit seçimi, adet ve "Sepete ekle" (DESIGN.md → Ürün detay ekranı). */
-export const ProductSheet: React.FC<ProductSheetProps> = ({ ref, product, placeholderIcon, placeholderImage, shopOpen, onAdded }) => {
+export const ProductSheet: React.FC<ProductSheetProps> = ({ ref, product, placeholderIcon, placeholderImage, shopOpen, closedMessage, onAdded }) => {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const add = useCart((s) => s.add);
@@ -146,7 +148,7 @@ export const ProductSheet: React.FC<ProductSheetProps> = ({ ref, product, placeh
           ) : (
             <Text style={[text.body, styles.closedNote]}>
               {!shopOpen
-                ? 'Kantin şu an kapalı. Açılınca sipariş verebilirsin.'
+                ? (closedMessage ?? 'Kantin şu an kapalı. Açılınca sipariş verebilirsin.')
                 : 'Bu ürün şu an tükendi. Başka bir şeye göz at.'}
             </Text>
           )}

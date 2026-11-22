@@ -5,14 +5,47 @@ import dayjs from 'dayjs';
 import { Avatar, Chip, SearchBar } from '@/components/ui';
 import { TabScreen } from '@/components/navigation/TabScreen';
 import { searchKey } from '@/features/menu/format';
-import { setUserStatus, useStudents } from '@/features/people/api';
+import { sendDebtReminder, setUserStatus, useStudents } from '@/features/people/api';
+import { addDays, businessDate } from '@/utils/businessDay';
 import type { UserDoc, UserStatus, WithId } from '@/types/models';
 import { formatPhone } from '@/utils/format';
 import { colors, layout, rounded, spacing, typography } from '@/theme/tokens';
 import { text } from '@/theme/text';
 
+/** Son borç hatırlatması: "bugün", "dün", "3 gün önce" (iş günü, 03:00) */
+function reminderLabel(user: UserDoc): string | null {
+  const at = user.lastDebtReminderAt?.toDate();
+  if (!at) return null;
+  const sent = businessDate(at);
+  const today = businessDate();
+  if (sent === today) return 'bugün';
+  if (sent === addDays(today, -1)) return 'dün';
+  const days = Math.round((Date.parse(today) - Date.parse(sent)) / 86_400_000);
+  return `${days} gün önce`;
+}
+
 function PersonRow({ user }: { user: WithId<UserDoc> }) {
   const suspended = user.status === 'suspended';
+  const [sending, setSending] = useState(false);
+  const reminded = reminderLabel(user);
+  const remindedToday = reminded === 'bugün';
+
+  const remindDebt = () => {
+    Alert.alert(`${user.name} kişisine borç hatırlatması gönderilsin mi?`, '"Bu haftaki borcunu ödemeyi unutma 🙏"', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Gönder',
+        onPress: async () => {
+          setSending(true);
+          const result = await sendDebtReminder(user.id);
+          setSending(false);
+          if (!result.ok) Alert.alert('Gönderilemedi', result.message);
+          else if (!result.delivered)
+            Alert.alert('Bildirim ulaşmadı', 'Bu kişinin bildirimleri kapalı. Hatırlatma uygulamadaki Bildirimler ekranına düştü.');
+        },
+      },
+    ]);
+  };
 
   const toggleStatus = () => {
     const next: UserStatus = suspended ? 'active' : 'suspended';
@@ -46,6 +79,7 @@ function PersonRow({ user }: { user: WithId<UserDoc> }) {
           {user.orderCount ?? 0} sipariş
           {(user.noShowCount ?? 0) > 0 ? <Text style={styles.noShow}>, {user.noShowCount} gelmedi</Text> : null}
         </Text>
+        {reminded ? <Text style={[text.caption, styles.reminded]}>Son hatırlatma: {reminded}</Text> : null}
       </View>
       <View style={styles.actions}>
         <Pressable
@@ -58,6 +92,18 @@ function PersonRow({ user }: { user: WithId<UserDoc> }) {
           <Phone size={16} color={colors.ink} />
           <Text style={styles.actionText}>Ara</Text>
         </Pressable>
+        {!suspended ? (
+          <Pressable
+            onPress={remindedToday || sending ? undefined : remindDebt}
+            disabled={remindedToday || sending}
+            hitSlop={4}
+            style={({ pressed }) => [styles.action, styles.debt, (remindedToday || sending) && styles.debtDone, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={remindedToday ? `${user.name} bugün hatırlatıldı` : `${user.name} borç hatırlat`}
+          >
+            <Text style={[styles.actionText, styles.debtText]}>{remindedToday ? 'Hatırlatıldı' : 'Borç hatırlat'}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={toggleStatus}
           hitSlop={4}
@@ -182,5 +228,17 @@ const styles = StyleSheet.create({
   },
   danger: {
     color: colors.alert,
+  },
+  debt: {
+    backgroundColor: colors.teaSoft,
+  },
+  debtDone: {
+    opacity: 0.5,
+  },
+  debtText: {
+    color: colors.teaDeep,
+  },
+  reminded: {
+    color: colors.tea,
   },
 });
