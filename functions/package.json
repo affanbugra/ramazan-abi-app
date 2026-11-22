@@ -11,6 +11,7 @@
     "make-admin": "npm run build && node lib/scripts/make-admin.js",
     "seed": "npm run build && node lib/scripts/seed.js",
     "reset-data": "npm run build && node lib/scripts/reset-data.js",
+    "rebuild-stats": "npm run build && node lib/scripts/rebuild-stats.js",
     "test:rules": "npm run build && firebase emulators:exec --only firestore,storage --project demo-ramazan-abi \"node --test lib/test/rules.test.js\"",
     "test:functions": "npm run build && firebase emulators:exec --only auth,firestore,functions,storage --project demo-ramazan-abi \"node --test --test-concurrency=1 lib/test/invites.test.js lib/test/orders.test.js lib/test/stats.test.js lib/test/notify.test.js\""
   },
