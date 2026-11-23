@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -8,18 +9,23 @@ import { OrderActions } from '@/features/admin/OrderActionButtons';
 import { RejectSheet } from '@/features/admin/RejectSheet';
 import { useSession } from '@/features/auth/session';
 import { useOrder } from '@/features/orders/api';
-import { OrderChat } from '@/features/orders/OrderChat';
+import { OrderChat, OrderChatBar } from '@/features/orders/OrderChat';
 import { closedResultText, itemLabel } from '@/features/orders/format';
 import { formatDateTime, formatPhone, formatPrice, formatTime } from '@/utils/format';
 import { useNow } from '@/utils/useNow';
 import { colors, layout, rounded, spacing } from '@/theme/tokens';
 import { text } from '@/theme/text';
 
+type Measurable = { measureInWindow: (cb: (x: number, y: number) => void) => void };
+
 export default function AdminOrderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: order, loading } = useOrder(id ?? null);
   const now = useNow(30_000);
   const rejectRef = useRef<BottomSheetModal>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // Başlığın yüksekliği: klavye açılınca yazma çubuğu tam klavyenin üstüne otursun
+  const [topOffset, setTopOffset] = useState(0);
   const [rejectOpen, setRejectOpen] = useState(false);
   const session = useSession((s) => s.session);
   const uid = session.status === 'signedIn' ? session.profile.id : null;
@@ -44,8 +50,13 @@ export default function AdminOrderDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['bottom', 'left', 'right']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior="padding"
+        keyboardVerticalOffset={topOffset}
+        onLayout={(e) => (e.currentTarget as unknown as Measurable).measureInWindow((_x, y) => setTopOffset(y))}
+      >
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.headRow}>
             <Text style={text.displayXl} accessibilityRole="header">
               #{order.orderNo}
@@ -113,8 +124,16 @@ export default function AdminOrderDetailScreen() {
               ))}
           </View>
 
-          {uid ? <OrderChat order={order} viewerId={uid} viewer="admin" /> : null}
+          <OrderChat order={order} viewer="admin" />
         </ScrollView>
+        {uid ? (
+          <OrderChatBar
+            order={order}
+            viewerId={uid}
+            viewer="admin"
+            onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300)}
+          />
+        ) : null}
       </KeyboardAvoidingView>
 
       <RejectSheet

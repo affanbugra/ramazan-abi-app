@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -70,6 +71,7 @@ export default function RootLayout() {
   // kullanıcıyı ilk erişilebilir ekrana (index → doğru gruba) taşır.
   return (
     <GestureHandlerRootView style={styles.container}>
+      <KeyboardProvider>
       <BottomSheetModalProvider>
         <StatusBar style="dark" />
         <Stack
@@ -98,6 +100,7 @@ export default function RootLayout() {
         </Stack>
         {profile && isActive ? <NotificationBridge uid={profile.id} role={profile.role} /> : null}
       </BottomSheetModalProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

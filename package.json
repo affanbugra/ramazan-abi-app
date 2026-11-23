@@ -1,6 +1,6 @@
 {
   "name": "ramazan-abi",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/barlow": "^0.4.1",
@@ -36,6 +36,7 @@
     "react-native-draggable-flatlist": "^4.0.3",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-gifted-charts": "^1.4.81",
+    "react-native-keyboard-controller": "1.22.7",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.10.1",
     "react-native-screens": "~4.30.0",

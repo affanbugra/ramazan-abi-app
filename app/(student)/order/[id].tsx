@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,9 +8,9 @@ import dayjs from 'dayjs';
 import { CaretLeft } from 'phosphor-react-native';
 import { Button } from '@/components/ui';
 import { useSession } from '@/features/auth/session';
-import { cancelOrder, useOrder, useQueue } from '@/features/orders/api';
+import { cancelOrder, isOpenOrder, useOrder, useQueue } from '@/features/orders/api';
 import { closedResultText, itemLabel, orderTitle } from '@/features/orders/format';
-import { OrderChat } from '@/features/orders/OrderChat';
+import { OrderChat, OrderChatBar } from '@/features/orders/OrderChat';
 import type { OrderDoc, WithId } from '@/types/models';
 import { formatPrice, formatTime } from '@/utils/format';
 import { useNow } from '@/utils/useNow';
@@ -114,6 +115,7 @@ export default function OrderTrackingScreen() {
   const session = useSession((s) => s.session);
   const uid = session.status === 'signedIn' ? session.profile.id : null;
   const [cancelling, setCancelling] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const confirmCancel = () =>
     Alert.alert('Sipariş iptal edilsin mi?', 'Ramazan abi henüz hazırlamaya başlamadı.', [
@@ -149,9 +151,9 @@ export default function OrderTrackingScreen() {
   const t = TONE[tone];
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <StatusBar style={t.bar} />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled" bounces={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: spacing.xl + (isOpenOrder(order) ? 0 : insets.bottom) }} keyboardShouldPersistTaps="handled" bounces={false}>
         <View style={[styles.heroArea, { backgroundColor: t.bg, paddingTop: insets.top + spacing.xs }]}>
           <View style={styles.column}>
             <View style={styles.heroTop}>
@@ -192,13 +194,22 @@ export default function OrderTrackingScreen() {
           </View>
           <Text style={[text.caption, styles.placedAt]}>{formatTime(order.createdAt)}'de verildi</Text>
 
-          {uid ? <OrderChat order={order} viewerId={uid} viewer="user" /> : null}
+          <OrderChat order={order} viewer="user" />
 
           {order.status === 'pending' ? (
             <Button title="Siparişi iptal et" variant="text" destructive loading={cancelling} onPress={confirmCancel} style={styles.cancel} />
           ) : null}
         </View>
       </ScrollView>
+      {uid ? (
+        <OrderChatBar
+          order={order}
+          viewerId={uid}
+          viewer="user"
+          bottomInset={insets.bottom}
+          onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 300)}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

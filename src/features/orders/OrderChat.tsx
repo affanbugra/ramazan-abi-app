@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PaperPlaneRight } from 'phosphor-react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import { clearUnread, MESSAGE_MAX, sendMessage, useMessages } from '@/features/orders/chat';
 import type { OrderDoc, WithId } from '@/types/models';
 import { formatTime } from '@/utils/format';
@@ -14,10 +15,8 @@ interface OrderChatProps {
 }
 
 /** Sipariş içi mini sohbet (PROJE.md 6.4): kendi mesajların sağda tea, karşı taraf solda surface. */
-export function OrderChat({ order, viewerId, viewer }: OrderChatProps) {
+export function OrderChat({ order, viewer }: Pick<OrderChatProps, 'order' | 'viewer'>) {
   const { items: messages, loading } = useMessages(order.id);
-  const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
   const open = order.status === 'pending' || order.status === 'preparing' || order.status === 'ready';
   const unread = viewer === 'user' ? order.unreadForUser : order.unreadForAdmin;
 
@@ -25,19 +24,6 @@ export function OrderChat({ order, viewerId, viewer }: OrderChatProps) {
   useEffect(() => {
     if (unread > 0) clearUnread(order.id, viewer).catch(() => undefined);
   }, [order.id, unread, viewer]);
-
-  const send = async () => {
-    const clean = draft.trim();
-    if (!clean || sending) return;
-    setSending(true);
-    try {
-      await sendMessage(order.id, viewerId, viewer, clean);
-      setDraft('');
-    } catch {
-      Alert.alert('Mesaj gönderilemedi', open ? 'İnternet bağlantını kontrol edip tekrar dene.' : 'Sipariş kapandı.');
-    }
-    setSending(false);
-  };
 
   const other = viewer === 'user' ? 'Ramazan abi' : order.userName;
 
@@ -66,31 +52,56 @@ export function OrderChat({ order, viewerId, viewer }: OrderChatProps) {
         </View>
       )}
 
-      {open ? (
-        <View style={styles.inputRow}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={viewer === 'user' ? 'Ramazan abiye yaz' : 'Mesaj yaz'}
-            placeholderTextColor={colors.placeholder}
-            maxLength={MESSAGE_MAX}
-            multiline
-            style={styles.input}
-            accessibilityLabel="Mesaj"
-          />
-          <Pressable
-            onPress={send}
-            disabled={!draft.trim() || sending}
-            style={({ pressed }) => [styles.send, (!draft.trim() || sending) && styles.sendDisabled, pressed && styles.sendPressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Gönder"
-          >
-            {sending ? <ActivityIndicator color={colors.onTea} /> : <PaperPlaneRight size={22} color={colors.onTea} />}
-          </Pressable>
-        </View>
-      ) : (
-        <Text style={[text.small, styles.closed]}>Sipariş kapandı</Text>
-      )}
+      {!open ? <Text style={[text.small, styles.closed]}>Sipariş kapandı</Text> : null}
+    </View>
+  );
+}
+
+/** Mesajlaşmanın yazma çubuğu: ekranın altına sabit (WhatsApp gibi), klavye açılınca klavyenin üstüne çıkar.
+ * Ekran onu KeyboardAvoidingView içinde ScrollView'un ALTINA koyar. Sipariş kapalıysa hiç çizilmez. */
+export function OrderChatBar({ order, viewerId, viewer, bottomInset = 0, onFocus }: OrderChatProps & { bottomInset?: number; onFocus?: () => void }) {
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  // Klavye açıkken alttaki çentik boşluğu gereksiz: çubuk klavyeye yapışsın
+  const keyboardOpen = useKeyboardState((k) => k.isVisible);
+  const open = order.status === 'pending' || order.status === 'preparing' || order.status === 'ready';
+  if (!open) return null;
+
+  const send = async () => {
+    const clean = draft.trim();
+    if (!clean || sending) return;
+    setSending(true);
+    try {
+      await sendMessage(order.id, viewerId, viewer, clean);
+      setDraft('');
+    } catch {
+      Alert.alert('Mesaj gönderilemedi', 'İnternet bağlantını kontrol edip tekrar dene.');
+    }
+    setSending(false);
+  };
+
+  return (
+    <View style={[styles.bar, { paddingBottom: spacing.xs + (keyboardOpen ? 0 : bottomInset) }]}>
+      <TextInput
+        value={draft}
+        onChangeText={setDraft}
+        onFocus={onFocus}
+        placeholder={viewer === 'user' ? 'Ramazan abiye yaz' : 'Mesaj yaz'}
+        placeholderTextColor={colors.placeholder}
+        maxLength={MESSAGE_MAX}
+        multiline
+        style={styles.input}
+        accessibilityLabel="Mesaj"
+      />
+      <Pressable
+        onPress={send}
+        disabled={!draft.trim() || sending}
+        style={({ pressed }) => [styles.send, (!draft.trim() || sending) && styles.sendDisabled, pressed && styles.sendPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Gönder"
+      >
+        {sending ? <ActivityIndicator color={colors.onTea} /> : <PaperPlaneRight size={22} color={colors.onTea} />}
+      </Pressable>
     </View>
   );
 }
@@ -141,11 +152,15 @@ const styles = StyleSheet.create({
   time: {
     marginTop: spacing.xxs,
   },
-  inputRow: {
+  bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: spacing.xs,
-    marginTop: spacing.md,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.hairline,
+    backgroundColor: colors.ground,
   },
   input: {
     flex: 1,
