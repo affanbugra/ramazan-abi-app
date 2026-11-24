@@ -8,3 +8,4 @@ export { deleteMyAccount } from './account';
 export { createInvite, registerWithInvite } from './invites';
 export { onMessageCreated, onOrderCreated, onOrderUpdated, placeOrder } from './orders';
 export { onShopUpdated, sendAnnouncement, sendDebtReminder, shopNoticeTick } from './notify';
+export { onHeartCreated, onHeartDeleted } from './hearts';

@@ -186,6 +186,15 @@ export interface AnnouncementDoc {
   senderUid: string;
   pushed: boolean;
   createdAt: Timestamp;
+  /** Kalp sayısı (sunucu sayar; kimin attığı tutulmaz/gösterilmez) */
+  heartCount?: number;
+}
+
+// announcements/{id}/hearts/{uid} — kişi başı bir kalp
+export interface HeartDoc {
+  uid: string;
+  announcementId: string;
+  createdAt: Timestamp;
 }
 
 // users/{uid}/inbox/{id} — kişiye özel (borç hatırlatması)

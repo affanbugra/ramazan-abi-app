@@ -1,5 +1,8 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { GestureDetector, useExclusiveGestures, useLongPressGesture, useTapGesture } from 'react-native-gesture-handler';
+import { Heart } from 'phosphor-react-native';
 import { colors, rounded, spacing, typography } from '@/theme/tokens';
 import { text } from '@/theme/text';
 
@@ -19,12 +22,37 @@ interface FeedRowProps {
   debt?: boolean;
   unread?: boolean;
   footer?: React.ReactNode;
+  /** Duyuru kalbi: sayı herkese görünür; onChange verilirse çift dokunma / basılı tutma kalp atar, kalbe dokunma geri alır */
+  heart?: { count: number; mine: boolean; onChange?: (on: boolean) => void };
+}
+
+/** Kalp satırı: dokununca hemen dolar/boşalır (sunucudaki sayı gelince ona döner). */
+function useHeartState(heart: FeedRowProps['heart']) {
+  const [local, setLocal] = useState<{ mine: boolean; count: number } | null>(null);
+  // Sunucudan yeni sayı ya da durum gelince yerel tahmini bırak
+  useEffect(() => setLocal(null), [heart?.count, heart?.mine]);
+  const mine = local?.mine ?? heart?.mine ?? false;
+  const count = local?.count ?? heart?.count ?? 0;
+  const change = (on: boolean) => {
+    if (!heart?.onChange || on === mine) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setLocal({ mine: on, count: Math.max(0, count + (on ? 1 : -1)) });
+    heart.onChange(on);
+  };
+  return { mine, count, change };
 }
 
 /** Bildirim / duyuru satırı: gönderen (baş harfler), saat, metin; borç hatırlatmasında "Sana özel". */
-export function FeedRow({ senderName, textValue, time, debt, unread, footer }: FeedRowProps) {
+export function FeedRow({ senderName, textValue, time, debt, unread, footer, heart }: FeedRowProps) {
+  const h = useHeartState(heart);
+  const canHeart = Boolean(heart?.onChange);
+  const doubleTap = useTapGesture({ numberOfTaps: 2, runOnJS: true, enabled: canHeart, onActivate: () => h.change(true) });
+  const longPress = useLongPressGesture({ minDuration: 400, runOnJS: true, enabled: canHeart, onActivate: () => h.change(true) });
+  const gesture = useExclusiveGestures(doubleTap, longPress);
+
   return (
-    <View style={[styles.row, unread && styles.unread]} accessible accessibilityLabel={`${senderName}: ${textValue}`}>
+    <GestureDetector gesture={gesture}>
+    <View style={[styles.row, unread && styles.unread]} accessibilityLabel={`${senderName}: ${textValue}`}>
       <View style={[styles.avatar, debt && styles.avatarDebt]}>
         <Text style={[styles.avatarText, debt && styles.avatarDebtText]}>{debt ? '₺' : initials(senderName)}</Text>
       </View>
@@ -41,10 +69,24 @@ export function FeedRow({ senderName, textValue, time, debt, unread, footer }: F
             <Text style={styles.tagText}>Sana özel</Text>
           </View>
         ) : null}
+        {heart ? (
+          <Pressable
+            onPress={canHeart ? () => h.change(!h.mine) : undefined}
+            disabled={!canHeart}
+            hitSlop={8}
+            style={styles.heart}
+            accessibilityRole={canHeart ? 'button' : 'text'}
+            accessibilityLabel={`${h.count} kalp${canHeart ? (h.mine ? ', kalbini geri al' : ', kalp at') : ''}`}
+          >
+            <Heart size={18} weight={h.mine ? 'fill' : 'regular'} color={h.mine ? colors.alert : colors.muted} />
+            {h.count > 0 ? <Text style={[styles.heartCount, h.mine && styles.heartCountMine]}>{h.count}</Text> : null}
+          </Pressable>
+        ) : null}
         {footer}
       </View>
       {unread ? <View style={styles.dot} /> : null}
     </View>
+    </GestureDetector>
   );
 }
 
@@ -103,6 +145,21 @@ const styles = StyleSheet.create({
     fontFamily: typography.body.fontFamily.semiBold,
     fontSize: typography.body.sizes.caption,
     color: colors.busy,
+  },
+  heart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: spacing.xs,
+  },
+  heartCount: {
+    fontFamily: typography.body.fontFamily.semiBold,
+    fontSize: typography.body.sizes.small,
+    color: colors.muted,
+  },
+  heartCountMine: {
+    color: colors.alert,
   },
   dot: {
     position: 'absolute',

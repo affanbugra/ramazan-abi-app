@@ -13,6 +13,7 @@ import {
 import {
   addDoc,
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDoc,
@@ -279,6 +280,24 @@ describe('bildirimler ve istatistik (1.2)', () => {
     await assertSucceeds(updateDoc(doc(fs(student()), 'users/student1'), { notifPrefs: { announcements: false, shopClosed: true } }));
     await assertFails(updateDoc(doc(fs(student()), 'users/student1'), { lastDebtReminderAt: null }));
     await assertFails(updateDoc(doc(fs(student()), 'users/student1'), { announceAs: 'Ramazan abi' }));
+  });
+
+  it('kalp: öğrenci yalnız kendi adına bir kalp atar/geri alır; başkasının kalbini okuyamaz, sayıyı yazamaz', async () => {
+    const heart = (db: ReturnType<typeof fs>, uid: string) =>
+      setDoc(doc(db, `announcements/a1/hearts/${uid}`), { uid, announcementId: 'a1', createdAt: serverTimestamp() });
+    await assertSucceeds(heart(fs(student()), 'student1'));
+    await assertFails(heart(fs(student()), 'student2'));
+    await assertFails(heart(fs(suspended()), 'suspended1'));
+    await assertFails(setDoc(doc(fs(student()), 'announcements/a1/hearts/student1'), { uid: 'student1', announcementId: 'a1', createdAt: serverTimestamp(), extra: 1 }));
+    await assertFails(setDoc(doc(fs(student()), 'announcements/yok/hearts/student1'), { uid: 'student1', announcementId: 'yok', createdAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(fs(student()), 'announcements/a1/hearts/student1')));
+    await assertFails(getDoc(doc(fs(otherStudent()), 'announcements/a1/hearts/student1')));
+    await assertFails(getDoc(doc(fs(admin()), 'announcements/a1/hearts/student1')));
+    await assertSucceeds(getDocs(query(collectionGroup(fs(student()), 'hearts'), where('uid', '==', 'student1'))));
+    await assertFails(getDocs(collectionGroup(fs(student()), 'hearts')));
+    await assertFails(updateDoc(doc(fs(student()), 'announcements/a1'), { heartCount: 99 }));
+    await assertFails(deleteDoc(doc(fs(otherStudent()), 'announcements/a1/hearts/student1')));
+    await assertSucceeds(deleteDoc(doc(fs(student()), 'announcements/a1/hearts/student1')));
   });
 
   it('sistem dokümanlarına (kantin bildirimi) istemciden erişilemez', async () => {

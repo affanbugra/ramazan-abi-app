@@ -113,3 +113,24 @@ describe('kantin açıldı / kapandı', () => {
     assert.equal((await notice())?.state, null);
   });
 });
+
+describe('duyuru kalpleri', () => {
+  async function waitFor<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 8000): Promise<T> {
+    const start = Date.now();
+    for (;;) {
+      const value = await read();
+      if (ok(value) || Date.now() - start > ms) return value;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+  const count = async () => ((await adminDb.doc('announcements/kalp1').get()).data()?.heartCount as number | undefined) ?? 0;
+
+  it('kalp atılınca/geri alınınca sayı sunucuda güncellenir', async () => {
+    await adminDb.doc('announcements/kalp1').set({ text: 'Kalp testi', senderName: 'Ramazan abi', createdAt: Timestamp.now() });
+    await adminDb.doc('announcements/kalp1/hearts/u1').set({ uid: 'u1', announcementId: 'kalp1', createdAt: Timestamp.now() });
+    await adminDb.doc('announcements/kalp1/hearts/u2').set({ uid: 'u2', announcementId: 'kalp1', createdAt: Timestamp.now() });
+    assert.equal(await waitFor(count, (c) => c === 2), 2);
+    await adminDb.doc('announcements/kalp1/hearts/u1').delete();
+    assert.equal(await waitFor(count, (c) => c === 1), 1);
+  });
+});

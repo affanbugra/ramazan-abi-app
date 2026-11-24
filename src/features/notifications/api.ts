@@ -3,11 +3,11 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { deleteDoc, doc, limit, orderBy, query } from 'firebase/firestore';
+import { collectionGroup, deleteDoc, doc, limit, orderBy, query, serverTimestamp, setDoc, where, type Query } from 'firebase/firestore';
 import { FunctionsError, httpsCallable } from 'firebase/functions';
 import { db, functions, typedCollection } from '@/lib/firebase';
 import { useLiveCollection } from '@/lib/useFirestore';
-import type { AnnouncementDoc, InboxDoc, WithId } from '@/types/models';
+import type { AnnouncementDoc, HeartDoc, InboxDoc, WithId } from '@/types/models';
 
 const LIST_LIMIT = 20;
 const LAST_SEEN_KEY = 'notif-last-seen-v1';
@@ -25,13 +25,13 @@ export function useInbox(uid: string | null) {
 }
 
 export type FeedItem =
-  | { kind: 'announcement'; id: string; at: number; senderName: string; text: string }
+  | { kind: 'announcement'; id: string; at: number; senderName: string; text: string; heartCount: number }
   | { kind: 'debt'; id: string; at: number; senderName: string; text: string };
 
 /** Duyurular + kişisel kutu, en yeni üstte */
 export function mergeFeed(announcements: WithId<AnnouncementDoc>[], inbox: WithId<InboxDoc>[]): FeedItem[] {
   const items: FeedItem[] = [
-    ...announcements.map((a) => ({ kind: 'announcement' as const, id: a.id, at: a.createdAt?.toMillis() ?? 0, senderName: a.senderName, text: a.text })),
+    ...announcements.map((a) => ({ kind: 'announcement' as const, id: a.id, at: a.createdAt?.toMillis() ?? 0, senderName: a.senderName, text: a.text, heartCount: a.heartCount ?? 0 })),
     ...inbox.map((i) => ({ kind: 'debt' as const, id: `inbox-${i.id}`, at: i.createdAt?.toMillis() ?? 0, senderName: i.senderName, text: i.text })),
   ];
   return items.sort((a, b) => b.at - a.at);
@@ -61,6 +61,20 @@ export function useLastSeen(): [number | null, (at: number) => void] {
     AsyncStorage.setItem(LAST_SEEN_KEY, String(at)).catch(() => undefined);
   };
   return [lastSeen, markSeen];
+}
+
+/** Benim kalp attığım duyurular (yalnız kendi kalplerim okunabilir; başkasının kim olduğu görünmez) */
+export function useMyHearts(uid: string | null): Set<string> {
+  const { items } = useLiveCollection(uid ? `hearts-${uid}` : null, () =>
+    query(collectionGroup(db, 'hearts') as Query<HeartDoc>, where('uid', '==', uid)),
+  );
+  return new Set(items.map((h) => h.announcementId));
+}
+
+/** Kalp at / geri al. Sayıyı sunucu günceller. */
+export function setHeart(announcementId: string, uid: string, on: boolean) {
+  const ref = doc(db, 'announcements', announcementId, 'hearts', uid);
+  return on ? setDoc(ref, { uid, announcementId, createdAt: serverTimestamp() }) : deleteDoc(ref);
 }
 
 const sendAnnouncementCallable = httpsCallable<{ text: string; push: boolean }, { id: string }>(functions, 'sendAnnouncement');

@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import { Bell } from 'phosphor-react-native';
 import { EmptyState } from '@/components/ui';
 import { useSession } from '@/features/auth/session';
-import { mergeFeed, useAnnouncements, useInbox, useLastSeen } from '@/features/notifications/api';
+import { mergeFeed, setHeart, useAnnouncements, useInbox, useLastSeen, useMyHearts } from '@/features/notifications/api';
 import { FeedRow } from '@/features/notifications/FeedRow';
 import { addDays, businessDate, dayLabelWithWeekday } from '@/utils/businessDay';
 import { formatTime } from '@/utils/format';
@@ -25,6 +25,7 @@ export default function NotificationsScreen() {
   const uid = session.status === 'signedIn' ? session.profile.id : null;
   const announcements = useAnnouncements(uid !== null);
   const inbox = useInbox(uid);
+  const myHearts = useMyHearts(uid);
   const [lastSeen, markSeen] = useLastSeen();
   const feed = mergeFeed(announcements.items, inbox.items);
   const latest = feed[0]?.at ?? 0;
@@ -62,6 +63,15 @@ export default function NotificationsScreen() {
                 time={formatTime(Timestamp.fromMillis(item.at))}
                 debt={item.kind === 'debt'}
                 unread={item.at > seenAtOpen}
+                heart={
+                  item.kind === 'announcement' && uid
+                    ? {
+                        count: item.heartCount,
+                        mine: myHearts.has(item.id),
+                        onChange: (on) => setHeart(item.id, uid, on).catch(() => undefined),
+                      }
+                    : undefined
+                }
               />
             </React.Fragment>
           );

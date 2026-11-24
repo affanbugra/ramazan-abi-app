@@ -92,6 +92,7 @@ export default function AnnounceScreen() {
             senderName={a.senderName}
             textValue={a.text}
             time={a.createdAt ? formatDateTime(a.createdAt) : ''}
+            heart={{ count: a.heartCount ?? 0, mine: false }}
             footer={
               <Pressable onPress={() => remove(a.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Duyuruyu sil">
                 <Text style={styles.delete}>Sil</Text>
