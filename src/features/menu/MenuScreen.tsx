@@ -15,6 +15,7 @@ import {
 import { cartCount, cartTotal, useCart } from '@/features/cart/store';
 import { isSingleVariant, isSoldOut, useCategories, useProducts, useShopSettings } from '@/features/menu/api';
 import { ShopStatusRow } from '@/features/menu/ShopStatusRow';
+import { NativeAdCard } from '@/features/ads/NativeAdCard';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { isMorningNow } from '@/utils/businessDay';
 import type { ProductDoc, WithId } from '@/types/models';
@@ -116,8 +117,10 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
 
   const loading = categoriesLoading || productsLoading || shop.loading;
 
-  const rows: WithId<ProductDoc>[][] = [];
-  for (let i = 0; i < visibleProducts.length; i += 2) rows.push(visibleProducts.slice(i, i + 2));
+  // Reklam kartı ürünlerin en sonuna eklenir: tek sayıda üründe sağdaki boşluğu doldurur, çiftte alta geçer
+  const gridItems: (WithId<ProductDoc> | 'ad')[] = [...visibleProducts, 'ad'];
+  const rows: (WithId<ProductDoc> | 'ad')[][] = [];
+  for (let i = 0; i < gridItems.length; i += 2) rows.push(gridItems.slice(i, i + 2));
 
   return (
     <SafeAreaView style={styles.safeArea} edges={guest ? ['left', 'right'] : ['top', 'left', 'right']}>
@@ -169,19 +172,23 @@ export function MenuScreen({ guest = false }: MenuScreenProps) {
             </Text>
           ) : (
             rows.map((row) => (
-              <View key={row.map((p) => p.id).join('-')} style={styles.row}>
-                {row.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    width={cardWidth}
-                    placeholderIcon={iconByCategory[product.categoryId] ?? null}
-                    placeholderImage={imageByCategory[product.categoryId] ?? null}
-                    shopOpen={canAdd}
-                    onPress={() => openProduct(product)}
-                    onQuickAdd={() => quickAdd(product)}
-                  />
-                ))}
+              <View key={row.map((p) => (p === 'ad' ? 'ad' : p.id)).join('-')} style={styles.row}>
+                {row.map((product) =>
+                  product === 'ad' ? (
+                    <NativeAdCard key="ad" width={cardWidth} />
+                  ) : (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      width={cardWidth}
+                      placeholderIcon={iconByCategory[product.categoryId] ?? null}
+                      placeholderImage={imageByCategory[product.categoryId] ?? null}
+                      shopOpen={canAdd}
+                      onPress={() => openProduct(product)}
+                      onQuickAdd={() => quickAdd(product)}
+                    />
+                  ),
+                )}
               </View>
             ))
           )}

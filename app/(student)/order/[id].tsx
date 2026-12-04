@@ -60,6 +60,9 @@ function HeroBody({ order, tone }: { order: WithId<OrderDoc>; tone: Tone }) {
   if (tone === 'cooking' && order.etaAt) {
     const eta = order.etaAt.toMillis();
     const minutes = Math.ceil((eta - now) / 60_000);
+    // queue/current: bekleyen + hazırlanan siparişler sırasıyla; öndekiler henüz bitmemiş olanlar
+    const ahead = queue.data?.ids.indexOf(order.id) ?? -1;
+    const aheadText = ahead > 0 ? `Önünde ${ahead} sipariş var · ` : ahead === 0 ? 'Önünde sipariş yok · ' : '';
     return (
       <View>
         <Text style={[styles.eyebrow, { color: t.sub }]}>Ramazan abi hazırlıyor</Text>
@@ -71,7 +74,10 @@ function HeroBody({ order, tone }: { order: WithId<OrderDoc>; tone: Tone }) {
         ) : (
           <Text style={[styles.heroWord, { color: t.fg }]}>Birazdan hazır</Text>
         )}
-        <Text style={[styles.sub, { color: t.sub }]}>{dayjs(eta).format('HH:mm')} gibi hazır</Text>
+        <Text style={[styles.sub, { color: t.sub }]}>
+          {aheadText}
+          {dayjs(eta).format('HH:mm')} gibi hazır
+        </Text>
       </View>
     );
   }

@@ -11,6 +11,7 @@ import { useShopSettings } from '@/features/menu/api';
 import { useSession } from '@/features/auth/session';
 import { NotificationPrompt } from '@/features/notifications/NotificationPrompt';
 import { newRequestId, placeOrder, type PlaceOrderError } from '@/features/orders/api';
+import { maybeShowInterstitial } from '@/features/ads/interstitial';
 import { nudgeIfDisabled, shouldShowPrompt } from '@/lib/notifications';
 import { formatPrice } from '@/utils/format';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -62,6 +63,7 @@ export default function CartScreen() {
       clear();
       requestIdRef.current = null;
       router.replace({ pathname: '/(student)/order/[id]', params: { id: result.orderId } });
+      setTimeout(maybeShowInterstitial, 400);
       // Bildirim kapalıysa her siparişte hatırlat (sipariş hazır bildirimi gelsin diye)
       if (uid) setTimeout(() => nudgeIfDisabled(uid).catch(() => undefined), 600);
       return;

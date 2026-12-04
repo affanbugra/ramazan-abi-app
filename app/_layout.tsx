@@ -21,6 +21,7 @@ import { UpdateScreen } from '@/features/update/UpdateScreen';
 import { APP_VERSION, isVersionAtLeast } from '@/lib/appVersion';
 import { NotificationBridge } from '@/features/notifications/NotificationBridge';
 import { setupNotificationChannels } from '@/lib/notifications';
+import { initAds } from '@/features/ads/interstitial';
 import { colors } from '@/theme/tokens';
 
 // Splash screen'in fontlar ve oturum bilgisi gelene kadar ekranda kalmasını sağla
@@ -39,6 +40,7 @@ export default function RootLayout() {
   const outdated = Boolean(minAppVersion && !isVersionAtLeast(APP_VERSION, minAppVersion));
 
   useEffect(() => startSessionListener(), []);
+  useEffect(() => initAds(), []);
   useEffect(() => {
     setupNotificationChannels().catch(() => undefined);
   }, []);

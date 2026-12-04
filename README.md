@@ -53,6 +53,8 @@ src/          Bileşenler, özellikler (menu, cart, orders…), tema, tipler
 functions/    Cloud Functions + kural ve fonksiyon testleri
 seed/         Başlangıç menüsü ve stok listesi
 docs/         README görselleri
+plugins/      Expo yapılandırma eklentileri (ör. Android kütüphane alt sınırları)
+scripts/      Yardımcı betikler: `npm run check:aab -- <dosya.aab>` Play'e yüklemeden önce paketi denetler
 ```
 
 ---

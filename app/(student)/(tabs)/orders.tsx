@@ -7,6 +7,7 @@ import { Button, EmptyState, getOrderStatusConfig, StatusPill, Toast } from '@/c
 import { TabScreen } from '@/components/navigation/TabScreen';
 import { useSession } from '@/features/auth/session';
 import { useCart } from '@/features/cart/store';
+import { NativeAdRow } from '@/features/ads/NativeAdRow';
 import { useCategories, useProducts } from '@/features/menu/api';
 import { categoryIcon } from '@/features/menu/icons';
 import { isOpenOrder, linesForReorder, loadOlderOrders, MY_ORDERS_PAGE, useMyOrders } from '@/features/orders/api';
@@ -18,6 +19,11 @@ import { colors, layout, rounded, spacing, typography } from '@/theme/tokens';
 import { text } from '@/theme/text';
 
 const THUMB = 64;
+
+/** Reklam satırı: üstten 4. siparişten sonra, sonra her 5 siparişte bir (4, 9, 14...) */
+function adAfter(position: number): boolean {
+  return position >= 4 && (position - 4) % 5 === 0;
+}
 
 // Geçmiş siparişte etiket yerine renkli nokta + yazı (daha sakin)
 const CLOSED_DOT: Partial<Record<OrderStatus, { label: string; color: string }>> = {
@@ -180,7 +186,7 @@ export default function OrdersScreen() {
                   ))}
                 </>
               ) : null}
-              {history.map((o) => {
+              {history.map((o, i) => {
                 const header = dayHeader(o);
                 const showHeader = header !== lastHeader;
                 lastHeader = header;
@@ -188,6 +194,7 @@ export default function OrdersScreen() {
                   <React.Fragment key={o.id}>
                     {showHeader ? <Text style={styles.day}>{header}</Text> : null}
                     <OrderCard order={o} thumbs={thumbs} onReorder={() => reorder(o)} />
+                    {adAfter(open.length + i + 1) ? <NativeAdRow /> : null}
                   </React.Fragment>
                 );
               })}

@@ -5,7 +5,7 @@
 // Kalanlar: KEEP_EMAILS hesapları, menü (kategori/ürün/fotoğraf), stok, kantin ayarları.
 // Silinenler: diğer hesaplar (Auth + profil + avatar), tüm siparişler ve mesajları, sıra, günlük
 // istatistikler, sipariş sayaçları, davet kodları. Kalan hesapların sipariş sayaçları sıfırlanır.
-// Repoda olmayan kişisel e-postalar (ör. kantincinin) functions/keep-emails.local.json'dan okunur
+// Korunacak e-postalar (yöneticiler, demo hesaplar) functions/keep-emails.local.json'dan okunur
 // (gitignore'da; içerik: ["ad@ornek.com"]). Dosya yoksa script çalışmaz.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -23,12 +23,8 @@ if (!existsSync(LOCAL_KEEP_PATH)) {
 }
 const LOCAL_KEEP_EMAILS = JSON.parse(readFileSync(LOCAL_KEEP_PATH, 'utf8')) as string[];
 
-const KEEP_EMAILS = new Set([
-  'affanbugraozaytas@gmail.com', // Affan (yönetici)
-  ...LOCAL_KEEP_EMAILS.map((e) => e.toLowerCase()), // Ramazan abi (yönetici)
-  'affanbugraozaytas+demoogrenci@gmail.com', // mağaza incelemesi
-  'affanbugraozaytas+demoyonetici@gmail.com', // mağaza incelemesi
-]);
+// Korunacak hesaplar (yöneticiler + mağaza incelemesi demo hesapları) yalnız yerel dosyada durur
+const KEEP_EMAILS = new Set(LOCAL_KEEP_EMAILS.map((e) => e.toLowerCase()));
 
 // Emülatörde demo projenin bucket'ı kullanılır
 const BUCKET = process.env.FIREBASE_STORAGE_EMULATOR_HOST

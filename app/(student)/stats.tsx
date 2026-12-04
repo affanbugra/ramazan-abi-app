@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/features/auth/session';
 import { membershipLabel } from '@/features/profile/api';
@@ -6,6 +6,7 @@ import { buildMyStats, useMyMonthStats } from '@/features/profile/stats';
 import { buildBars, periodRange, shiftAnchor, type Period } from '@/features/reports/api';
 import { BarChart, ChartBox, DonutChart, RankList } from '@/features/reports/charts';
 import { PeriodPicker } from '@/features/reports/PeriodPicker';
+import { maybeShowInterstitial } from '@/features/ads/interstitial';
 import { businessDate } from '@/utils/businessDay';
 import { formatPrice } from '@/utils/format';
 import { colors, layout, rounded, spacing } from '@/theme/tokens';
@@ -27,6 +28,7 @@ const CHART_TITLE: Record<StudentPeriod, string> = {
 
 /** Öğrencinin kendi istatistikleri (yalnız kendi verisi; kantinin toplamları hiç görünmez). */
 export default function StatsScreen() {
+  useEffect(() => maybeShowInterstitial(), []);
   const session = useSession((s) => s.session);
   const profile = session.status === 'signedIn' ? session.profile : null;
   const today = businessDate();

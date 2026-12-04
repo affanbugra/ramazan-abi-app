@@ -2,6 +2,7 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { ForkKnife, Receipt, User } from 'phosphor-react-native';
 import { tabIcon, tabScreenOptions } from '@/components/navigation/tabs';
+import { TabBarWithAd } from '@/components/navigation/TabBarWithAd';
 import { useSession } from '@/features/auth/session';
 import { isOpenOrder, useMyOrders } from '@/features/orders/api';
 import { colors, rounded } from '@/theme/tokens';
@@ -13,7 +14,7 @@ export default function StudentTabsLayout() {
   const hasOpen = orders.some(isOpenOrder);
 
   return (
-    <Tabs screenOptions={tabScreenOptions}>
+    <Tabs screenOptions={tabScreenOptions} tabBar={(props) => <TabBarWithAd {...props} />}>
       <Tabs.Screen name="menu" options={{ title: 'Menü', tabBarIcon: tabIcon(ForkKnife) }} />
       <Tabs.Screen
         name="orders"

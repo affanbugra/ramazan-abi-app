@@ -70,3 +70,7 @@ ILERLEME.md
 docs/magaza.md
 docs/magaza/
 docs/logo/
+
+# Firebase CLI hata günlükleri (hesap/oturum bilgisi içerebilir; "firebase-debug 2.log" gibi kopyalar dahil)
+firebase-debug*.log
+firestore-debug*.log

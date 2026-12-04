@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCategories, useProducts } from '@/features/menu/api';
 import { BarChart, ChartBox, DonutChart, RankList } from '@/features/reports/charts';
 import { buildBars, buildReport, periodRange, PERIODS, shiftAnchor, useDailyStatsRange, type Period } from '@/features/reports/api';
 import { PeriodPicker } from '@/features/reports/PeriodPicker';
+import { maybeShowInterstitial } from '@/features/ads/interstitial';
 import { businessDate } from '@/utils/businessDay';
 import { formatPrice } from '@/utils/format';
 import { colors, layout, spacing } from '@/theme/tokens';
@@ -19,6 +20,7 @@ const CHART_TITLE: Record<Period, string> = {
 
 /** Raporlar: Gün / Hafta / Ay / Tümü; büyük ciro, sütun (boy ciro, içinde sipariş), kategori halkası, en çok satan 10. */
 export default function ReportsScreen() {
+  useEffect(() => maybeShowInterstitial(), []);
   const today = businessDate();
   const [period, setPeriod] = useState<Period>('day');
   const [anchor, setAnchor] = useState(today);
